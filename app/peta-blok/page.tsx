@@ -225,7 +225,7 @@ export default function PetaBlokPage() {
 
       {/* Modal: Tambah blok */}
       {showAdd && (
-        <Modal title="Tambah Blok Peta" onClose={() => { setShowAdd(false); setNamaBlok(''); }}>
+        <Modal open={showAdd} title="Tambah Blok Peta" onClose={() => { setShowAdd(false); setNamaBlok(''); }}>
           <div style={{ padding: '4px 0' }}>
             <label style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 8 }}>
               Nama Blok
@@ -275,7 +275,7 @@ export default function PetaBlokPage() {
 
       {/* Modal: Edit nama */}
       {editId && (
-        <Modal title="Ubah Nama Blok" onClose={() => setEditId(null)}>
+        <Modal open={!!editId} title="Ubah Nama Blok" onClose={() => setEditId(null)}>
           <div style={{ padding: '4px 0' }}>
             <label style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 8 }}>
               Nama Blok

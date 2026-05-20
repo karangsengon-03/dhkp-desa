@@ -162,7 +162,7 @@ export default function HistoriPage() {
 
       {/* Modal tambah */}
       {showAdd && (
-        <Modal title="Tambah Histori Tanah Baru" onClose={() => { setShowAdd(false); setForm(EMPTY_FORM); }}>
+        <Modal open={showAdd} title="Tambah Histori Tanah Baru" onClose={() => { setShowAdd(false); setForm(EMPTY_FORM); }}>
           <div style={{ padding: '4px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
 
             <div>
