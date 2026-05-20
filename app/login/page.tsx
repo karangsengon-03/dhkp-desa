@@ -47,8 +47,9 @@ export default function LoginPage() {
         saveCredentials(email, password, email.split('@')[0]);
       }
       showToast('Berhasil masuk ke sistem', 'success');
-      // Tidak redirect di sini — useEffect watch user yang handle redirect
-      // untuk menghindari race condition dengan onAuthStateChanged
+      // Redirect langsung — tidak menunggu onAuthStateChanged
+      // karena cookie sudah di-set dan user sudah authenticated
+      router.replace(ROUTES.dashboard);
     } catch {
       showToast('Email atau kata sandi salah', 'danger');
       setSubmitting(false);

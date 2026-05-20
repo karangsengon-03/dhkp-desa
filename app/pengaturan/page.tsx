@@ -10,7 +10,6 @@ import { getAppInfo, getDHKP } from '@/lib/firestore';
 import { AppInfo } from '@/types';
 import { SeksiAkun } from '@/components/pengaturan/SeksiAkun';
 import { SeksiInfoDesa } from '@/components/pengaturan/SeksiInfoDesa';
-import { SeksiKunci } from '@/components/pengaturan/SeksiKunci';
 import { RefreshCw, Download, Info } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
@@ -106,9 +105,6 @@ export default function PengaturanPage() {
           onSaving={setSaving}
           onChange={handleChange}
         />
-
-        {/* Kunci Data Global */}
-        <SeksiKunci />
 
         {/* Cadangan Data */}
         <div className="card" style={{ padding: 'var(--s5)' }}>

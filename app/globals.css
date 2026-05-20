@@ -500,6 +500,21 @@ body {
   color: #90BBE8 !important;
 }
 
+/*
+ * Stat icon dark mode — navy-soft bg (#243B55) hampir sama warna dengan navy (#1E3A5F),
+ * membuat ikon tidak kelihatan. Override warna bg dan ikon agar kontras di dark mode.
+ */
+[data-theme="dark"] .stat-icon {
+  filter: brightness(1.55) saturate(1.15);
+}
+/* Edit button dark mode sudah dihandle di atas (button[data-action="edit"]).
+   Tambahan: button dengan bg navy-soft untuk konsistensi */
+[data-theme="dark"] button[data-action="lock"],
+[data-theme="dark"] button[data-action="unlock"] {
+  background: #243B55 !important;
+  color: #90BBE8 !important;
+}
+
 /* ═══════════════════════════════════════════════════════
    PRINT
 ═══════════════════════════════════════════════════════ */

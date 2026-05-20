@@ -10,7 +10,6 @@ import {
 import { useGlobalLock } from '@/hooks/useGlobalLock';
 import { logout } from '@/lib/auth';
 import { ROUTES } from '@/lib/routes';
-import { useAuth } from '@/hooks/useAuth';
 
 interface SidebarProps {
   open: boolean;
@@ -45,7 +44,6 @@ export function Sidebar({ open, onClose, userName }: SidebarProps) {
   const pathname = usePathname();
   const router   = useRouter();
   const lock     = useGlobalLock();
-  const { user } = useAuth();
 
   async function handleLogout() {
     onClose();
@@ -104,22 +102,6 @@ export function Sidebar({ open, onClose, userName }: SidebarProps) {
           >
             <X size={18} />
           </button>
-        </div>
-
-        {/* Info user di atas nav — jelas siapa yang login */}
-        <div style={{
-          padding: '12px 20px 10px',
-          borderBottom: `1px solid ${S.border}`,
-          flexShrink: 0,
-        }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: S.text, lineHeight: 1.3 }}>
-            {userName}
-          </div>
-          {user?.email && (
-            <div style={{ fontSize: 11, color: S.textFaint, marginTop: 2, wordBreak: 'break-all' }}>
-              {user.email}
-            </div>
-          )}
         </div>
 
         {/* Nav */}
