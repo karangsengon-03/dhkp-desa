@@ -15,7 +15,7 @@ import { NextRequest, NextResponse } from 'next/server';
  * Lapisan keamanan data tetap ada di Firestore Security Rules.
  */
 
-const PUBLIC_PATHS = ['/login', '/offline'];
+const PUBLIC_PATHS = ['/login', '/offline', '/api/'];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
