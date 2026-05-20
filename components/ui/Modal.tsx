@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { zIndex } from '@/tokens';
 
 interface ModalProps {
   open: boolean;
@@ -21,86 +23,84 @@ const sizeMaxWidth: Record<string, string> = {
   full: '900px',
 };
 
-export function Modal({ open, onClose, title, children, size = 'md', hideClose = false, footer }: ModalProps) {
-  const scrollY = useRef(0);
+function ModalContent({ open, onClose, title, children, size = 'md', hideClose = false, footer }: ModalProps) {
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) {
-      // Simpan posisi scroll saat ini
-      scrollY.current = window.scrollY;
-      // Lock scroll body — metode yang kompatibel dengan iOS Safari
-      document.body.style.position = 'fixed';
-      document.body.style.top = `-${scrollY.current}px`;
-      document.body.style.left = '0';
-      document.body.style.right = '0';
-      document.body.style.overflow = 'hidden';
-    } else {
-      // Restore scroll
-      document.body.style.position = '';
-      document.body.style.top = '';
-      document.body.style.left = '';
-      document.body.style.right = '';
-      document.body.style.overflow = '';
-      window.scrollTo(0, scrollY.current);
-    }
+    if (!open) return;
+    // Lock scroll: tambah overflow:hidden ke html saja — TIDAK position:fixed body
+    // agar posisi scroll halaman tidak berubah saat modal dibuka
+    const html = document.documentElement;
+    const scrollbarWidth = window.innerWidth - html.clientWidth;
+    html.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) html.style.paddingRight = `${scrollbarWidth}px`;
     return () => {
-      document.body.style.position = '';
-      document.body.style.top = '';
-      document.body.style.left = '';
-      document.body.style.right = '';
-      document.body.style.overflow = '';
+      html.style.overflow = '';
+      html.style.paddingRight = '';
     };
   }, [open]);
+
+  function handleOverlayClick(e: React.MouseEvent) {
+    if (e.target === overlayRef.current) onClose();
+  }
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
-      style={{ padding: '0' }}
+      ref={overlayRef}
+      onClick={handleOverlayClick}
+      style={{
+        // Portal ke body — zIndex.popover (60) agar selalu di atas header (sticky:30),
+        // sidebar backdrop (overlay:40), sidebar panel (modal:50), dan dropdown (dropdown:20)
+        position: 'fixed', inset: 0, zIndex: zIndex.popover,
+        display: 'flex',
+        alignItems: 'flex-end',
+        justifyContent: 'center',
+        background: 'rgba(0,0,0,0.55)',
+        backdropFilter: 'blur(2px)',
+      }}
     >
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0"
-        style={{ background: 'rgba(0,0,0,0.50)', backdropFilter: 'blur(2px)' }}
-        onClick={onClose}
-      />
+      <style>{`
+        @keyframes modal-slide-up {
+          from { transform: translateY(20px); opacity: 0; }
+          to   { transform: translateY(0);    opacity: 1; }
+        }
+        @media (min-width: 640px) {
+          .modal-panel { border-radius: var(--r-lg) !important; margin: 24px; align-self: center; }
+        }
+      `}</style>
 
-      {/* Dialog — di mobile: sheet dari bawah, di desktop: center */}
       <div
-        className="relative w-full flex flex-col animate-modal-in"
+        className="modal-panel"
         style={{
+          position: 'relative',
+          width: '100%',
           maxWidth: sizeMaxWidth[size],
-          // Di mobile, modal naik dari bawah — max 92vh agar tidak full screen
           maxHeight: '92dvh',
+          display: 'flex',
+          flexDirection: 'column',
           background: 'var(--c-surface)',
-          // Di mobile: rounded top saja (bottom sheet style)
           borderRadius: 'var(--r-lg) var(--r-lg) 0 0',
-          boxShadow: 'var(--sh-lg)',
-          // Di layar besar: rounded penuh
-          // Override via media query tidak bisa inline, jadi pakai className
+          boxShadow: '0 -4px 40px rgba(0,0,0,0.30)',
+          animation: 'modal-slide-up 180ms ease-out both',
         }}
       >
-        <style>{`
-          @media (min-width: 640px) {
-            .modal-dialog { border-radius: var(--r-lg) !important; margin: 16px; }
-          }
-        `}</style>
-
-        {/* Drag handle — visual cue untuk bottom sheet di mobile */}
+        {/* Drag handle */}
         <div style={{
           width: 40, height: 4, borderRadius: 2,
-          background: 'var(--c-border)',
-          margin: '12px auto 0',
-          flexShrink: 0,
+          background: 'var(--c-border-md)',
+          margin: '10px auto 0', flexShrink: 0,
         }} />
 
         {/* Header */}
         {(title || !hideClose) && (
-          <div
-            className="flex items-center justify-between flex-shrink-0"
-            style={{ padding: 'var(--s3) var(--s5)', borderBottom: '1px solid var(--c-border)' }}
-          >
+          <div style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            padding: '12px 20px',
+            borderBottom: '1px solid var(--c-border)',
+            flexShrink: 0,
+          }}>
             {title && (
               <h3 style={{ fontSize: 'var(--t-lg)', fontWeight: 700, color: 'var(--c-t1)' }}>
                 {title}
@@ -111,11 +111,10 @@ export function Modal({ open, onClose, title, children, size = 'md', hideClose =
                 onClick={onClose}
                 aria-label="Tutup"
                 style={{
-                  width: 44, height: 44,
+                  width: 44, height: 44, marginRight: -8,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   borderRadius: 8, border: 'none', background: 'transparent',
                   color: 'var(--c-t3)', cursor: 'pointer',
-                  marginRight: -8,
                 }}
               >
                 <X size={20} />
@@ -124,28 +123,34 @@ export function Modal({ open, onClose, title, children, size = 'md', hideClose =
           </div>
         )}
 
-        {/* Content — scrollable */}
-        <div
-          className="flex-1 overflow-y-auto"
-          style={{ padding: 'var(--s4) var(--s5)', overscrollBehavior: 'contain' }}
-        >
+        {/* Content */}
+        <div style={{
+          flex: 1, overflowY: 'auto',
+          padding: '16px 20px',
+          overscrollBehavior: 'contain',
+        }}>
           {children}
         </div>
 
         {/* Footer */}
         {footer && (
-          <div
-            className="flex items-center justify-end flex-shrink-0"
-            style={{
-              padding: 'var(--s3) var(--s5)',
-              borderTop: '1px solid var(--c-border)',
-              gap: 'var(--s2)',
-            }}
-          >
+          <div style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
+            padding: '12px 20px',
+            borderTop: '1px solid var(--c-border)',
+            gap: 8, flexShrink: 0,
+          }}>
             {footer}
           </div>
         )}
       </div>
     </div>
   );
+}
+
+export function Modal(props: ModalProps) {
+  // Render ke document.body via Portal — modal selalu berada di atas semua konten
+  // terlepas dari posisi scroll atau z-index parent component
+  if (typeof document === 'undefined') return null;
+  return createPortal(<ModalContent {...props} />, document.body);
 }

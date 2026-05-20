@@ -3,6 +3,7 @@
 import { X, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
 import { ImportRow } from '@/app/export-import/page';
 import { maskNOP } from '@/lib/masking';
+import { zIndex } from '@/tokens';
 
 interface ImportPreviewModalProps {
   open: boolean;
@@ -19,7 +20,7 @@ export function ImportPreviewModal({ open, onClose, onConfirm, rows, loading }: 
   const invalid = rows.filter((r) => r.errors.length > 0);
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: zIndex.popover, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
       {/* Backdrop — bisa diklik untuk tutup saat tidak loading */}
       <div
         onClick={!loading ? onClose : undefined}
@@ -27,7 +28,7 @@ export function ImportPreviewModal({ open, onClose, onConfirm, rows, loading }: 
       />
 
       {/* Modal */}
-      <div style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 760, maxHeight: '88vh', display: 'flex', flexDirection: 'column', background: 'var(--c-surface)', borderRadius: 'var(--r-lg) var(--r-lg) 0 0', boxShadow: 'var(--sh-lg)' }}>
+      <div style={{ position: 'relative', zIndex: zIndex.raised, width: '100%', maxWidth: 760, maxHeight: '88vh', display: 'flex', flexDirection: 'column', background: 'var(--c-surface)', borderRadius: 'var(--r-lg) var(--r-lg) 0 0', boxShadow: 'var(--sh-lg)' }}>
 
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'var(--s4) var(--s5)', borderBottom: '1px solid var(--c-border)', flexShrink: 0 }}>
@@ -40,6 +41,7 @@ export function ImportPreviewModal({ open, onClose, onConfirm, rows, loading }: 
           {/* X selalu bisa diklik — saat loading hanya tutup modal, tidak batalkan import */}
           <button
             onClick={onClose}
+            aria-label="Tutup pratinjau impor"
             title={loading ? 'Tutup preview (import tetap berjalan)' : 'Tutup'}
             style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--c-t3)', borderRadius: 'var(--r-md)' }}
           >

@@ -10,10 +10,10 @@ import { updateRecord } from '@/lib/firestore';
 import { logChange } from '@/lib/changelog';
 import { useToast } from '@/components/ui/Toast';
 import { ColKey } from './ColumnToggle';
+import { zIndex } from '@/tokens';
 
 interface RecordTableProps {
   records: DHKPRecord[];
-  allRecords: DHKPRecord[];
   tahun: number;
   lock: GlobalLock;
   currentUser: string;
@@ -40,14 +40,13 @@ function thStyle(right?: boolean): React.CSSProperties {
 }
 
 export function RecordTable({
-  records, allRecords, tahun, lock, currentUser,
+  records, tahun, lock, currentUser,
   onEdit, onDelete, currentPage, pageSize,
   totalPajakPage, totalPajakAll, visible,
 }: RecordTableProps) {
   const { showToast } = useToast();
   const isLocked = lock.isLocked;
   const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
-  void allRecords;
 
   function toggleReveal(id: string) {
     setRevealedIds(prev => {
@@ -111,7 +110,7 @@ export function RecordTable({
               fontSize: 'var(--t-xs)', fontWeight: 700, textTransform: 'uppercase',
               letterSpacing: '0.05em', height: 44, padding: '0 12px',
               textAlign: 'center', whiteSpace: 'nowrap',
-              position: 'sticky', right: 0, zIndex: 3,
+              position: 'sticky', right: 0, zIndex: zIndex.raised,
             }}>
               Aksi
             </th>
@@ -174,7 +173,7 @@ export function RecordTable({
                 {/* Pajak */}
                 {show('pajakTerhutang') && (
                   <td style={{ padding: '0 12px', height: 52, textAlign: 'right', whiteSpace: 'nowrap', minWidth: 140 }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--c-navy)' }}>{formatRupiah(record.pajakTerhutang)}</span>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--c-navy-mid)' }}>{formatRupiah(record.pajakTerhutang)}</span>
                   </td>
                 )}
 
@@ -256,7 +255,7 @@ export function RecordTable({
 
         <tfoot>
           {/* Baris 1 — Total halaman ini */}
-          <tr style={{ background: 'var(--c-navy-soft)', borderTop: '2px solid var(--c-border-md)' }}>
+          <tr style={{ background: 'var(--c-navy-soft)', borderTop: '2px solid var(--c-border-md)' }} data-row="subtotal" >
             <td
               colSpan={
                 1 +
@@ -270,7 +269,7 @@ export function RecordTable({
               Total Halaman Ini
             </td>
             {show('pajakTerhutang') && (
-              <td style={{ padding: '10px 12px', textAlign: 'right', fontSize: 14, fontWeight: 700, color: 'var(--c-navy)', whiteSpace: 'nowrap' }}>
+              <td data-col="total" style={{ padding: '10px 12px', textAlign: 'right', fontSize: 14, fontWeight: 700, color: 'var(--c-navy-mid)', whiteSpace: 'nowrap' }}>
                 {formatRupiah(totalPajakPage)}
               </td>
             )}

@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect } from 'react';
 import {
   LayoutDashboard, ClipboardList, CheckSquare, History,
   FileSpreadsheet, Settings, X, Lock, Unlock, LogOut,
+  Map, Scroll,
 } from 'lucide-react';
 import { useGlobalLock } from '@/hooks/useGlobalLock';
 import { logout } from '@/lib/auth';
@@ -15,43 +15,37 @@ import { useAuth } from '@/hooks/useAuth';
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
-  onOpen: () => void;
   userName: string;
 }
 
 const NAV = [
-  { href: ROUTES.dashboard,    label: 'Beranda',           icon: LayoutDashboard },
-  { href: ROUTES.data,         label: 'Data DHKP',          icon: ClipboardList   },
-  { href: ROUTES.rekap,        label: 'Rekap Lunas',        icon: CheckSquare     },
-  { href: ROUTES.riwayat,      label: 'Riwayat Perubahan',  icon: History         },
-  { href: ROUTES.exportImport, label: 'Ekspor / Impor',     icon: FileSpreadsheet },
-  { href: ROUTES.pengaturan,   label: 'Pengaturan',         icon: Settings        },
+  { href: ROUTES.dashboard,    label: 'Beranda',            icon: LayoutDashboard },
+  { href: ROUTES.data,         label: 'Data DHKP',           icon: ClipboardList   },
+  { href: ROUTES.rekap,        label: 'Rekap Lunas',         icon: CheckSquare     },
+  { href: ROUTES.riwayat,      label: 'Riwayat Perubahan',   icon: History         },
+  { href: ROUTES.petaBlok,     label: 'Peta Blok',           icon: Map             },
+  { href: ROUTES.histori,      label: 'Histori Tanah',       icon: Scroll          },
+  { href: ROUTES.exportImport, label: 'Ekspor / Impor',      icon: FileSpreadsheet },
+  { href: ROUTES.pengaturan,   label: 'Pengaturan',          icon: Settings        },
 ];
 
 const S = {
-  bg:        '#1E3A5F',
+  bg:        'var(--c-navy)',
   border:    'rgba(255,255,255,0.10)',
-  text:      '#ffffff',
+  text:      'var(--c-inv)',
   textSub:   'rgba(255,255,255,0.60)',
   textFaint: 'rgba(255,255,255,0.40)',
   active:    'rgba(255,255,255,0.16)',
-  gold:      '#C9A227',
-  danger:    '#FCA5A5',
+  gold:      'var(--c-gold)',
+  danger:    'rgba(252,165,165,1)',   // teks merah muda di atas bg navy gelap
   logout:    'rgba(255,190,190,0.85)',
 };
 
-export function Sidebar({ open, onClose, onOpen, userName }: SidebarProps) {
+export function Sidebar({ open, onClose, userName }: SidebarProps) {
   const pathname = usePathname();
   const router   = useRouter();
   const lock     = useGlobalLock();
   const { user } = useAuth();
-
-  // Dengarkan event dari avatar header untuk buka sidebar
-  useEffect(() => {
-    function handleOpenSidebar() { onOpen(); }
-    window.addEventListener('dhkp:open-sidebar', handleOpenSidebar);
-    return () => window.removeEventListener('dhkp:open-sidebar', handleOpenSidebar);
-  }, [onOpen]);
 
   async function handleLogout() {
     onClose();
@@ -65,7 +59,7 @@ export function Sidebar({ open, onClose, onOpen, userName }: SidebarProps) {
       <div
         onClick={onClose}
         style={{
-          position: 'fixed', inset: 0, zIndex: 30,
+          position: 'fixed', inset: 0, zIndex: 40,  // overlay — di atas header (30)
           background: 'rgba(0,0,0,0.50)',
           opacity: open ? 1 : 0,
           pointerEvents: open ? 'auto' : 'none',
@@ -74,8 +68,10 @@ export function Sidebar({ open, onClose, onOpen, userName }: SidebarProps) {
       />
 
       {/* Panel */}
-      <aside style={{
-        position: 'fixed', top: 0, left: 0, zIndex: 40,
+      <aside
+        onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
+        style={{
+        position: 'fixed', top: 0, left: 0, zIndex: 50,  // modal — di atas backdrop (40)
         height: '100%', width: 280,
         display: 'flex', flexDirection: 'column',
         background: S.bg,
@@ -176,12 +172,7 @@ export function Sidebar({ open, onClose, onOpen, userName }: SidebarProps) {
             }}
           >
             <LogOut size={18} />
-            <div>
-              <div>Keluar</div>
-              <div style={{ fontSize: 11, color: S.textFaint, fontWeight: 400, marginTop: 1 }}>
-                Sesi akan diakhiri
-              </div>
-            </div>
+            <span>Keluar</span>
           </button>
         </div>
       </aside>

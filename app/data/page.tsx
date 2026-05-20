@@ -130,7 +130,7 @@ export default function DataPage() {
   }
 
   return (
-    <AppShell pageTitle="Data DHKP">
+    <AppShell>
       {/* Page header */}
       <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
         <div>
@@ -218,7 +218,6 @@ export default function DataPage() {
       ) : (
         <RecordTable
           records={pageRecords}
-          allRecords={filtered}
           tahun={tahun}
           lock={lock}
           currentUser={currentUser}

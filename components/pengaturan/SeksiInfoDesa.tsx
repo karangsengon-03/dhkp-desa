@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import Image from 'next/image';
 import { Image as ImageIcon, Save, Building2 } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
@@ -90,8 +91,14 @@ export function SeksiInfoDesa({ appInfo, saving, onSaving, onChange }: SeksiInfo
                 style={{ border: '2px dashed var(--c-border)', borderRadius: 'var(--r-md)', minHeight: 90, padding: 'var(--s4)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', gap: 6, transition: 'border-color 150ms' }}
               >
                 {appInfo[field] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={appInfo[field] as string} alt={field} style={{ maxHeight: 68, maxWidth: '100%', objectFit: 'contain' }} />
+                  <Image
+                    src={appInfo[field] as string}
+                    alt={`Logo ${field === 'logoKiri' ? 'kiri' : 'kanan'}`}
+                    width={200}
+                    height={68}
+                    unoptimized
+                    style={{ maxHeight: 68, maxWidth: '100%', objectFit: 'contain', width: 'auto', height: 'auto' }}
+                  />
                 ) : (
                   <>
                     <ImageIcon size={26} style={{ color: 'var(--c-t4)' }} />

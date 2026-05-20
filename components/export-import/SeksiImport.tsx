@@ -49,11 +49,11 @@ function getChangedFields(
   let hasChange = false;
   for (const f of fields) {
     if (!isSameValue(incoming[f], existing[f])) {
-      // reason: dynamic key assignment ke Partial<DHKPRecord> via string union tidak bisa
-      // di-typed tanpa mapped type workaround yang lebih kompleks dari nilainya di konteks ini.
-      // f selalu merupakan keyof DHKPRecord yang valid karena berasal dari array fields di atas.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (diff as any)[f] = incoming[f];
+      // Typed assignment menggunakan index signature yang aman.
+      // f dijamin keyof DHKPRecord karena berasal dari array fields yang diketik sebagai
+      // Array<keyof DHKPRecord>. Cast ke Record<keyof DHKPRecord, unknown> lebih aman
+      // dari (diff as any) karena tetap mempertahankan type safety pada key.
+      (diff as Record<keyof DHKPRecord, unknown>)[f] = incoming[f];
       hasChange = true;
     }
   }

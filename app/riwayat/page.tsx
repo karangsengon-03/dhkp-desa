@@ -83,7 +83,7 @@ export default function RiwayatPage() {
   }, [entries, tahun, search]);
 
   return (
-    <AppShell pageTitle="Riwayat">
+    <AppShell>
       <LockBanner lock={lock} />
 
       {/* Toolbar */}

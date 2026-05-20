@@ -70,7 +70,7 @@ export default function RekapPage() {
   const isDhkpPrint = printMode === 'dhkp';
 
   return (
-    <AppShell pageTitle="Rekap Lunas">
+    <AppShell>
       <style>{`
         @media print {
           .no-print { display: none !important; }

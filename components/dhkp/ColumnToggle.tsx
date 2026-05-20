@@ -82,11 +82,14 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: Props) {
     <div ref={ref} style={{ position: 'relative' }}>
       <button
         onClick={() => setOpen(v => !v)}
+        aria-label={`Atur kolom tabel — ${hiddenCount > 0 ? hiddenCount + ' kolom disembunyikan' : 'semua kolom tampil'}`}
+        aria-expanded={open}
+        aria-haspopup="true"
         style={{
           display: 'flex', alignItems: 'center', gap: 6,
           height: 40, padding: '0 14px',
           background: open ? 'var(--c-navy)' : 'var(--c-surface)',
-          color: open ? '#fff' : 'var(--c-t2)',
+          color: open ? 'var(--c-inv)' : 'var(--c-t2)',
           border: `1.5px solid ${open ? 'var(--c-navy)' : 'var(--c-border-md)'}`,
           borderRadius: 8, fontSize: 14, fontWeight: 600,
           cursor: 'pointer', whiteSpace: 'nowrap',
@@ -110,7 +113,7 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: Props) {
       {open && (
         <div style={{
           position: 'absolute', top: 'calc(100% + 6px)', right: 0,
-          zIndex: 50, width: 220,
+          zIndex: 20, width: 220,  // dropdown — komponen relatif, cukup di atas konten normal
           background: 'var(--c-surface)',
           border: '1px solid var(--c-border-md)',
           borderRadius: 10, boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
@@ -124,6 +127,7 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: Props) {
             <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--c-t1)' }}>Pilih Kolom</span>
             <button
               onClick={onShowAll}
+              aria-label="Tampilkan semua kolom"
               style={{
                 fontSize: 'var(--t-xs)', fontWeight: 600, color: 'var(--c-navy)',
                 background: 'none', border: 'none', cursor: 'pointer', padding: 0,
@@ -137,6 +141,8 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: Props) {
               <button
                 key={col}
                 onClick={() => onToggle(col)}
+                aria-label={`${visible.has(col) ? 'Sembunyikan' : 'Tampilkan'} kolom ${COL_LABELS[col]}`}
+                aria-pressed={visible.has(col)}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 10,
                   width: '100%', padding: '9px 14px',

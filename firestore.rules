@@ -1,12 +1,83 @@
+// firestore.rules — DHKP Desa Karang Sengon
+// UID allowlist: hanya dua akun admin yang terdaftar.
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null
+
+    function isAllowedUser() {
+      return request.auth != null
         && request.auth.uid in [
           'g0jeEqEX6aQpHJl1eSwUzjIVDUO2',
           'ukBO7TX6pudn6089L0bf4lCOKNS2'
         ];
+    }
+
+    // DHKP Records
+    match /dhkp/{tahun}/records/{recordId} {
+      allow read:   if isAllowedUser();
+      allow create: if isAllowedUser()
+        && request.resource.data.keys().hasAll(['nomor','nop','namaWajibPajak','pajakTerhutang'])
+        && request.resource.data.nomor is number
+        && request.resource.data.pajakTerhutang is number
+        && request.resource.data.pajakTerhutang >= 0;
+      allow update: if isAllowedUser()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt']);
+      allow delete: if isAllowedUser();
+    }
+
+    // Settings (globalLock, appInfo)
+    match /settings/{docId} {
+      allow read, write: if isAllowedUser();
+    }
+
+    // Changelog — hanya create, tidak boleh update/delete
+    match /changelog/{entryId} {
+      allow read:   if isAllowedUser();
+      allow create: if isAllowedUser()
+        && request.resource.data.keys().hasAll([
+             'recordId','tahun','editedBy','field','editedAt',
+             'namaWajibPajak','nilaiLama','nilaiBaru'
+           ]);
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Peta Blok — metadata blok
+    match /petaBlok/{blokId} {
+      allow read, write: if isAllowedUser();
+
+      // Gambar base64 tersimpan di subcollection imageData
+      match /imageData/{docId} {
+        allow read, write: if isAllowedUser();
+      }
+
+      // Pin marker di atas peta
+      match /pins/{pinId} {
+        allow read, write: if isAllowedUser();
+      }
+    }
+
+    // Histori Kepemilikan Tanah
+    match /historiTanah/{nop} {
+      allow read, write: if isAllowedUser();
+
+      // Entri timeline per bidang tanah
+      match /entri/{entryId} {
+        allow read:   if isAllowedUser();
+        allow create: if isAllowedUser()
+          && request.resource.data.keys().hasAll([
+               'urutan','namaPemilik','namaPengelola',
+               'statusPengelola','tahunMulai','luas','peralihan','editedBy'
+             ]);
+        allow update: if isAllowedUser();
+        allow delete: if isAllowedUser();
+      }
+    }
+
+    // Blokir semua yang tidak terdefinisi
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

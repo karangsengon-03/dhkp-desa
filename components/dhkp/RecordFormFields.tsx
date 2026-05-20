@@ -15,7 +15,7 @@ export function Field({ label, children, error, className = '' }: FieldProps) {
     <div className={className}>
       <label
         className="block font-semibold mb-1.5"
-        style={{ color: 'var(--c-t3)', fontSize: 'var(--t-xs)' }}
+        style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}
       >
         {label}
       </label>

@@ -48,7 +48,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {/* Toast container — pojok kanan bawah */}
       <div
         className="fixed flex flex-col pointer-events-none"
-        style={{ bottom: 'var(--s4)', right: 'var(--s4)', gap: 'var(--s2)', minWidth: 240, maxWidth: 360, zIndex: 100 }}
+        style={{ bottom: 'var(--s4)', right: 'var(--s4)', gap: 'var(--s2)', minWidth: 240, maxWidth: 360, zIndex: 70 }}  // toast — di atas semua konten termasuk modal (60)
       >
         {toasts.map(toast => {
           const c = colors[toast.type];
@@ -80,11 +80,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <button
                 onClick={() => remove(toast.id)}
                 className="flex-shrink-0 transition-opacity"
+                aria-label="Tutup notifikasi"
                 style={{ opacity: 0.5, color: 'var(--c-t3)' }}
                 onMouseOver={e => (e.currentTarget.style.opacity = '1')}
                 onMouseOut={e => (e.currentTarget.style.opacity = '0.5')}
               >
-                <X size={14} />
+                <X size={14} aria-hidden />
               </button>
             </div>
           );

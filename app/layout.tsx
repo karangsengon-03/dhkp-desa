@@ -44,10 +44,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-        {/* Anti-flash: baca tema dari localStorage sebelum React hydrate */}
+        {/* Anti-FOUC: baca tema dari localStorage, fallback ke prefers-color-scheme untuk first visit.
+            Script ini WAJIB inline di <head> agar dieksekusi sebelum React hydrate dan
+            sebelum browser paint pertama — sehingga tidak ada flash of unstyled content. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('dhkp_theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}`,
+            __html: [
+              'try{',
+              // Baca tema yang tersimpan
+              "var t=localStorage.getItem('dhkp_theme');",
+              // Jika belum pernah set, gunakan preferensi sistem (prefers-color-scheme)
+              "if(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';",
+              // Terapkan ke <html> agar CSS [data-theme='dark'] aktif sebelum paint
+              "if(t==='dark')document.documentElement.setAttribute('data-theme','dark');",
+              '}catch(e){}'
+            ].join('')
           }}
         />
         {/* Register service worker */}

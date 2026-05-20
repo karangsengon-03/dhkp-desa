@@ -41,7 +41,7 @@ export default function DashboardPage() {
     : 'var(--c-err-soft)';
 
   return (
-    <AppShell pageTitle="Beranda">
+    <AppShell>
       {/* Page header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>

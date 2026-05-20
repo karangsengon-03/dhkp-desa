@@ -1,3 +1,148 @@
+## Audit Fix v5 — 2026-05-16
+**Scope: 15 temuan dari Audit Penuh v5 — bug aktif, inkonsistensi arsitektur, kualitas kode**
+
+### 🔴 BUG AKTIF
+
+#### BUG-1 — CSP script-src tambah Vercel Analytics domain
+- `next.config.ts`: tambah `https://va.vercel-scripts.com` ke `script-src`. Sebelumnya hanya ada di `connect-src` sehingga Vercel Analytics & Speed Insights diam-diam tidak berfungsi di production.
+
+#### BUG-2 — OfflineIndicator: pesan akurat + warna pakai CSS var
+- `components/shared/offline-indicator.tsx`: pesan offline diubah dari "data akan tersimpan saat online kembali" (tidak akurat — Firestore online-only) menjadi "simpan data ditangguhkan hingga koneksi pulih".
+- Warna background diubah dari hex literal ke CSS var (`var(--c-ok)`, `var(--c-t1)`). Color dari `#ffffff` ke `var(--c-inv)`.
+- z-index diubah dari 25 ke 35 (konsisten dengan hierarki baru — lihat BUG-3).
+
+#### BUG-3 — z-index: semua komponen pakai nilai yang konsisten dan berhierarki
+Token z-index sudah terdefinisi di `tokens/z-index.ts` tapi tidak pernah dipakai. Kini konsisten:
+- Header: 20 → 30 (sticky)
+- Sidebar backdrop: 30 → 40 (overlay)
+- Sidebar panel: 40 → 50 (modal)
+- offline-indicator: 25 → 35 (antara header & backdrop)
+- ColumnToggle dropdown: 50 → 20 (dropdown relatif, tidak perlu tinggi)
+- ImportPreviewModal: 200 → 60 (popover)
+- UserDropdown di Header: 9998 → 60 (popover)
+- Modal.tsx: 9999 → 60 (popover)
+- Toast: 100 → 70 (toast — tertinggi)
+
+#### BUG-4 — Hapus import `User` yang tidak dipakai di Header
+- `components/layout/Header.tsx`: hapus `User` dari import lucide-react.
+
+### 🟠 INKONSISTENSI ARSITEKTUR
+
+#### INKS-1 — Konsolidasi headers ke next.config.ts saja
+- `vercel.json`: hapus seluruh blok `"headers"` — duplikasi berpotensi konflik di Vercel.
+- `next.config.ts`: pindahkan semua header dari vercel.json. Manifest diperketat ke `no-cache, no-store, must-revalidate`.
+
+#### INKS-2 — Hapus dead prop `allRecords` dari RecordTable
+- `components/dhkp/RecordTable.tsx`: hapus `allRecords` dari interface, destructuring, dan `void allRecords`.
+- `app/data/page.tsx`: hapus `allRecords={filtered}` dari pemanggilan.
+
+#### INKS-3 — Hapus dead prop `pageTitle` dari AppShell
+- `components/layout/AppShell.tsx`: hapus `pageTitle?: string` dari interface.
+- Hapus prop dari semua 7 halaman yang menggunakannya.
+
+#### INKS-4 — Warna hardcoded di offline-indicator
+- Diselesaikan bersamaan dengan BUG-2.
+
+#### INKS-5 — Artifact stray di .gitignore
+- `.gitignore`: hapus baris `-e` (sisa artefak echo -e saat file dibuat).
+
+### 🟡 KUALITAS KODE
+
+#### KK-2 — Komentar pada formatWaktuRelatif
+- `lib/format.ts`: tambah komentar — fungsi sudah diuji unit test, siap dipakai, bukan dead code.
+
+#### KK-3 — Komentar STATUS pada permissions.ts
+- `lib/permissions.ts`: perkuat komentar dengan status "Belum dipakai di runtime" + panduan aktivasi multi-role.
+
+#### KK-4 — Konsistensi UX lock: hapus dialog konfirmasi di SeksiKunci
+- `components/pengaturan/SeksiKunci.tsx`: hapus seluruh dialog konfirmasi. Tombol langsung memanggil `toggleLock` — konsisten dengan Header.
+- Hapus import `useState`, `Modal`, `Button`, `AlertTriangle`, `X`, `GlobalLock` yang tidak lagi diperlukan.
+
+#### KK-5 — Catatan manifest.json icon maskable
+- Dicatat: icon maskable idealnya file terpisah dengan safe-area padding. Tidak diubah di sesi ini (butuh regenerasi aset gambar).
+
+#### KK-6 — Tailwind v4 @import syntax
+- `app/globals.css`: ganti `@tailwind base/components/utilities` (v3) dengan `@import "tailwindcss"` (v4 resmi).
+
+---
+
+## Audit Fix v4 — 2026-05-14
+**Scope: Semua temuan dari Audit Prompt Desa v4.0.0**
+
+### 🔴 KRITIS
+
+#### C2 — Cookie Session httpOnly
+- `app/api/auth/session/route.ts` (BARU): API route server-side untuk set/clear cookie httpOnly
+- `lib/auth.ts`: `setSessionCookie()` dan `clearSessionCookie()` sekarang panggil `fetch('/api/auth/session')` — bukan `document.cookie`. Cookie: `httpOnly=true`, `secure=true` (production), `sameSite='lax'`
+
+#### C3 — outline:none dihapus dari input
+- `app/globals.css`: `.input-field` dan `.select-field` ganti `outline: none` → `outline: 2px solid transparent` + `outline-offset: 2px`. Focus indicator via box-shadow tetap terlihat, aksesibilitas keyboard dipulihkan.
+
+#### C4 — tsconfig.json paths sudah benar
+- Dikonfirmasi: `"@/*": ["./*"]` sudah sesuai dengan struktur flat (bukan src/). Tidak ada perubahan yang diperlukan.
+
+### 🟠 PENTING
+
+#### P1 — Tech stack / lib/permissions.ts
+- `lib/permissions.ts` (BARU): `hasMinRole()`, `canAccess()`, type `RoleDHKP`, `ROLE_HIERARCHY` sesuai standar v4.
+
+#### P2 — SW template dikonfirmasi
+- `public/sw.template.js` ada dan scripts/inject-sw-hash.js mengenerate `sw.js` saat build. Sudah berfungsi.
+
+#### P3 — OfflineIndicator banner
+- `components/shared/offline-indicator.tsx` (BARU): banner sticky top yang muncul saat offline dan saat koneksi pulih (3 detik). Dipasang di AppShell.
+- `components/layout/AppShell.tsx`: import + render `<OfflineIndicator />`
+
+#### P4 — Eliminasi (diff as any)
+- `components/export-import/SeksiImport.tsx`: `(diff as any)[f]` → `(diff as Record<keyof DHKPRecord, unknown>)[f]`. Tidak ada `any` tanpa justifikasi.
+
+#### P5 — overflow-x: hidden
+- `app/globals.css`: `html { overflow-x: hidden }` dan `body { max-width: 100vw; overflow-x: hidden }`. Cegah horizontal scroll di mobile.
+
+### 🟡 PERLU FIX
+
+#### F1 — tailwind.config.js
+- Extend dengan semua tokens: colors (surface, text, brand, status, border), borderRadius, boxShadow, zIndex, transitionDuration, minHeight, keyframes/animation. Semua sinkron dengan CSS variables di globals.css.
+
+#### F2 — tokens/ folder
+- `tokens/colors.ts`, `tokens/typography.ts`, `tokens/spacing.ts`, `tokens/z-index.ts`, `tokens/meta.ts`, `tokens/index.ts` (semua BARU). Satu sumber kebenaran design system.
+
+#### F3 — vitest.setup.ts
+- Mock lengkap: `next/navigation`, `next/image`, `@/lib/firebase`, `@/lib/auth`, `@/lib/logger`, `@/lib/firestore`. `beforeEach`/`afterEach` restore mocks.
+
+#### F4 — SameSite: Lax
+- `app/api/auth/session/route.ts`: `sameSite: 'lax'` — link dari WhatsApp/email tidak lagi meminta login ulang.
+
+#### F5 — aria-label
+- `components/ui/Toast.tsx`: tombol close notifikasi dapat `aria-label="Tutup notifikasi"` + `aria-hidden` pada ikon
+- `components/dhkp/ColumnToggle.tsx`: tombol utama dapat `aria-label`, `aria-expanded`, `aria-haspopup`; baris dapat `aria-label` + `aria-pressed`
+- `components/dhkp/ImportPreviewModal.tsx`: tombol header close dapat `aria-label`
+- `components/layout/Header.tsx`: tombol lock dapat `aria-label` (sebelumnya hanya `title`)
+
+#### F6 — deploy.bat dihapus
+- `deploy.bat`: dihapus dari project
+- `.gitignore`: tambah `deploy.bat` dan `deploy.sh`
+
+### 🔵 SARAN
+
+#### S1 — Anti-FOUC prefers-color-scheme
+- `app/layout.tsx`: script anti-FOUC sekarang cek `window.matchMedia('(prefers-color-scheme: dark)')` sebagai fallback untuk first visit (sebelumnya hanya baca localStorage).
+
+#### S2 — lib/permissions.ts
+- Sudah dibuat di P1.
+
+#### S3 — useToggleLock hook
+- `hooks/useToggleLock.ts` (BARU): eliminasi duplikasi logic toggle kunci antara Header dan SeksiKunci.
+- `components/layout/Header.tsx`: refactor pakai `useToggleLock`
+- `components/pengaturan/SeksiKunci.tsx`: refactor pakai `useToggleLock`, tidak lagi butuh props `lock` dan `userEmail`
+- `app/pengaturan/page.tsx`: `<SeksiKunci />` tidak lagi menerima props
+
+#### S4 — .env.local.example
+- `.env.example` → `.env.local.example` (rename sesuai Next.js convention)
+- `README.md`: diupdate untuk reflect nama file baru
+
+---
+
 # Changelog — DHKP Desa Karang Sengon
 
 Semua perubahan signifikan pada proyek ini didokumentasikan di sini.

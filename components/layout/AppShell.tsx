@@ -6,11 +6,12 @@ import { useAuth } from '@/hooks/useAuth';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { OfflineIndicator } from '@/components/shared/offline-indicator';
 import { ROUTES } from '@/lib/routes';
+import { zIndex } from '@/tokens';
 
 interface AppShellProps {
   children: React.ReactNode;
-  pageTitle?: string;
 }
 
 function SkeletonShell() {
@@ -94,7 +95,7 @@ export function AppShell({ children }: AppShellProps) {
         href="#main-content"
         style={{ position: 'absolute', left: '-9999px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}
         onFocus={e => {
-          e.currentTarget.style.cssText = `position:fixed;top:8px;left:8px;width:auto;height:auto;overflow:visible;padding:8px 16px;z-index:9999;background:var(--c-navy);color:var(--c-inv);border-radius:6px;font-weight:600;font-size:14px;text-decoration:none;outline:2px solid var(--c-gold);`;
+          e.currentTarget.style.cssText = `position:fixed;top:8px;left:8px;width:auto;height:auto;overflow:visible;padding:8px 16px;z-index:${zIndex.maximum};background:var(--c-navy);color:var(--c-inv);border-radius:6px;font-weight:600;font-size:14px;text-decoration:none;outline:2px solid var(--c-gold);`;
         }}
         onBlur={e => {
           e.currentTarget.style.cssText = `position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;`;
@@ -103,11 +104,11 @@ export function AppShell({ children }: AppShellProps) {
         Langsung ke konten
       </a>
 
+      <OfflineIndicator />
       <Header onMenuClick={() => setSidebarOpen(true)} userName={userName} />
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
-        onOpen={() => setSidebarOpen(true)}
         userName={userName}
       />
       <main id="main-content" className="header-offset" style={{ minHeight: '100vh' }}>

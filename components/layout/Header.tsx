@@ -1,46 +1,155 @@
 'use client';
 
-import { Menu, Sun, Moon, Lock, Unlock } from 'lucide-react';
-import { useState } from 'react';
+import { Menu, Sun, Moon, Lock, Unlock, LogOut } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import { useTheme } from '@/hooks/useTheme';
-import { useGlobalLock } from '@/hooks/useGlobalLock';
 import { useAuth } from '@/hooks/useAuth';
-import { setGlobalLock } from '@/lib/firestore';
-import { useToast } from '@/components/ui/Toast';
+import { useToggleLock } from '@/hooks/useToggleLock';
+import { logout } from '@/lib/auth';
+import { ROUTES } from '@/lib/routes';
+import { zIndex } from '@/tokens';
 
 interface HeaderProps {
   onMenuClick: () => void;
   userName: string;
 }
 
+// Dropdown user — render via Portal agar tidak terpotong overflow header
+function UserDropdown({
+  open,
+  anchorRef,
+  userName,
+  email,
+  onClose,
+  onLogout,
+}: {
+  open: boolean;
+  anchorRef: React.RefObject<HTMLButtonElement | null>;
+  userName: string;
+  email: string;
+  onClose: () => void;
+  onLogout: () => void;
+}) {
+  const [pos, setPos] = useState({ top: 0, right: 0 });
+
+  useEffect(() => {
+    if (open && anchorRef.current) {
+      const rect = anchorRef.current.getBoundingClientRect();
+      setPos({
+        top: rect.bottom + 8,
+        right: window.innerWidth - rect.right,
+      });
+    }
+  }, [open, anchorRef]);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClick(e: MouseEvent) {
+      if (anchorRef.current && !anchorRef.current.contains(e.target as Node)) {
+        onClose();
+      }
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [open, anchorRef, onClose]);
+
+  if (!open || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      style={{
+        position: 'fixed',
+        top: pos.top,
+        right: pos.right,
+        zIndex: zIndex.popover,  // popover — di atas sidebar (modal:50) dan header (sticky:30)
+        minWidth: 220,
+        background: 'var(--c-surface)',
+        border: '1px solid var(--c-border)',
+        borderRadius: 12,
+        boxShadow: '0 8px 32px rgba(0,0,0,0.20)',
+        overflow: 'hidden',
+        animation: 'dropdown-in 150ms ease-out both',
+      }}
+    >
+      <style>{`
+        @keyframes dropdown-in {
+          from { opacity: 0; transform: translateY(-6px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
+
+      {/* Info user */}
+      <div style={{
+        padding: '14px 16px 12px',
+        borderBottom: '1px solid var(--c-border)',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{
+            width: 36, height: 36, borderRadius: '50%',
+            background: 'var(--c-gold)', color: 'var(--c-navy)',
+            fontSize: 15, fontWeight: 800,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            flexShrink: 0,
+          }}>
+            {userName.charAt(0).toUpperCase()}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--c-t1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {userName}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--c-t3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {email}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tombol keluar */}
+      <button
+        onClick={onLogout}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 10,
+          width: '100%', padding: '12px 16px',
+          background: 'transparent', border: 'none',
+          cursor: 'pointer', textAlign: 'left',
+          color: 'var(--c-err)', fontSize: 14, fontWeight: 600,
+          transition: 'background 120ms',
+        }}
+        onMouseEnter={e => (e.currentTarget.style.background = 'var(--c-err-soft)')}
+        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+      >
+        <LogOut size={16} />
+        Keluar
+      </button>
+    </div>,
+    document.body
+  );
+}
+
 export function Header({ onMenuClick, userName }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
-  const lock = useGlobalLock();
+  const { isLocked, lockedBy, loading: lockLoading, toggleLock } = useToggleLock();
   const { user } = useAuth();
-  const { showToast } = useToast();
-  const [lockLoading, setLockLoading] = useState(false);
+  const router = useRouter();
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const avatarRef = useRef<HTMLButtonElement>(null);
 
-  async function handleToggleLock() {
-    if (!user?.email) return;
-    setLockLoading(true);
-    try {
-      const next = !lock.isLocked;
-      await setGlobalLock(next, user.email);
-      showToast(next ? 'Data berhasil dikunci' : 'Kunci data dibuka', 'success');
-    } catch {
-      showToast('Gagal mengubah status kunci', 'danger');
-    } finally {
-      setLockLoading(false);
-    }
+  async function handleLogout() {
+    setUserMenuOpen(false);
+    await logout();
+    router.replace(ROUTES.login);
   }
 
   const initial = userName ? userName.charAt(0).toUpperCase() : 'A';
+  const email = user?.email ?? '';
 
   return (
     <header className="no-print" style={{
-      position: 'fixed', top: 0, left: 0, right: 0, zIndex: 20,
+      position: 'fixed', top: 0, left: 0, right: 0, zIndex: zIndex.sticky,
       height: 'var(--header-h)',
-      background: '#1E3A5F',
+      background: 'var(--c-navy)',
       borderBottom: '1px solid rgba(255,255,255,0.08)',
       boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
     }}>
@@ -48,7 +157,7 @@ export function Header({ onMenuClick, userName }: HeaderProps) {
         .hdr-btn {
           display: flex; align-items: center; justify-content: center;
           background: transparent; border: none; cursor: pointer;
-          border-radius: 8px; color: #ffffff;
+          border-radius: 8px; color: var(--c-inv);
           transition: background 150ms ease;
           flex-shrink: 0;
         }
@@ -58,94 +167,86 @@ export function Header({ onMenuClick, userName }: HeaderProps) {
 
       <div style={{
         display: 'flex', alignItems: 'center', height: '100%',
-        padding: '0 16px', gap: '8px',
+        padding: '0 16px', gap: 8,
       }}>
-
         {/* Hamburger */}
-        <button
-          className="hdr-btn"
-          onClick={onMenuClick}
-          aria-label="Buka menu navigasi"
-          style={{ width: 44, height: 44, flexShrink: 0 }}
-        >
+        <button className="hdr-btn" onClick={onMenuClick} aria-label="Buka menu navigasi"
+          style={{ width: 44, height: 44 }}>
           <Menu size={22} />
         </button>
 
-        {/* Brand — min-width 0 agar bisa terpotong, flex-shrink 1 */}
+        {/* Brand */}
         <div style={{ flex: '1 1 0', minWidth: 0, lineHeight: 1 }}>
-          <div style={{ fontSize: 18, fontWeight: 700, color: '#ffffff', whiteSpace: 'nowrap' }}>
-            DHKP
-          </div>
-          {/* "Karang Sengon" — tanpa kata "Desa" agar tidak tergeser lock badge */}
-          <div style={{ fontSize: 11, fontWeight: 400, color: 'rgba(255,255,255,0.60)', whiteSpace: 'nowrap', marginTop: 1 }}>
-            Karang Sengon
-          </div>
+          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--c-inv)', whiteSpace: 'nowrap' }}>DHKP</div>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.60)', whiteSpace: 'nowrap', marginTop: 1 }}>Karang Sengon</div>
         </div>
 
-        {/* Controls kanan — flex-shrink 0, tidak boleh mengecil */}
+        {/* Controls kanan */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
 
-          {/* Status kunci */}
+          {/* Lock toggle */}
           <button
             className="hdr-btn"
-            onClick={handleToggleLock}
+            onClick={toggleLock}
             disabled={lockLoading}
-            title={lock.isLocked ? `Dikunci oleh ${lock.lockedBy}` : 'Data terbuka — klik untuk kunci'}
+            aria-label={isLocked ? `Data dikunci oleh ${lockedBy} — klik untuk buka kunci` : 'Data terbuka — klik untuk kunci'}
+            title={isLocked ? `Dikunci oleh ${lockedBy}` : 'Data terbuka — klik untuk kunci'}
             style={{
               gap: 5, padding: '0 10px', height: 36,
               fontSize: 12, fontWeight: 600,
-              background: lock.isLocked
-                ? 'rgba(239,68,68,0.25)'
-                : 'rgba(34,197,94,0.20)',
-              color: lock.isLocked ? '#FCA5A5' : '#86EFAC',
-              border: `1px solid ${lock.isLocked ? 'rgba(239,68,68,0.40)' : 'rgba(34,197,94,0.35)'}`,
+              background: isLocked ? 'rgba(239,68,68,0.25)' : 'rgba(34,197,94,0.20)',
+              color: isLocked ? 'rgba(252,165,165,1)' : 'rgba(134,239,172,1)',
+              border: `1px solid ${isLocked ? 'rgba(239,68,68,0.40)' : 'rgba(34,197,94,0.35)'}`,
               borderRadius: 8, whiteSpace: 'nowrap',
               opacity: lockLoading ? 0.5 : 1,
               cursor: lockLoading ? 'not-allowed' : 'pointer',
             }}
           >
-            {lock.isLocked ? <Lock size={12} /> : <Unlock size={12} />}
-            <span style={{ marginLeft: 3 }}>{lock.isLocked ? 'Terkunci' : 'Terbuka'}</span>
+            {isLocked ? <Lock size={12} /> : <Unlock size={12} />}
+            <span style={{ marginLeft: 3 }}>{isLocked ? 'Terkunci' : 'Terbuka'}</span>
           </button>
 
           {/* Dark/Light toggle */}
-          <button
-            className="hdr-btn"
-            onClick={toggleTheme}
+          <button className="hdr-btn" onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}
-            style={{ width: 44, height: 44 }}
-          >
+            style={{ width: 44, height: 44 }}>
             {theme === 'dark'
               ? <Sun size={20} color="#FFD54F" />
-              : <Moon size={20} color="rgba(255,255,255,0.80)" />
-            }
+              : <Moon size={20} color="rgba(255,255,255,0.80)" />}
           </button>
 
-          {/* Avatar — sekarang jadi tombol logout */}
+          {/* Avatar — tampilkan user info + keluar */}
           <button
+            ref={avatarRef}
             className="hdr-btn"
-            title={`${userName} — klik untuk keluar`}
+            onClick={() => setUserMenuOpen(v => !v)}
+            aria-label="Menu pengguna"
+            aria-expanded={userMenuOpen}
+            title={`${userName} — klik untuk opsi akun`}
             style={{ padding: 0, borderRadius: '50%', width: 36, height: 36 }}
-            onClick={() => {
-              // Buka sidebar untuk logout — konsisten, tidak buat flow baru
-              // Trigger event custom yang dibaca Sidebar
-              window.dispatchEvent(new CustomEvent('dhkp:open-sidebar'));
-            }}
           >
-            <div
-              style={{
-                width: 34, height: 34, borderRadius: '50%',
-                background: 'var(--c-gold)', color: '#1E3A5F',
-                fontSize: 14, fontWeight: 800,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                userSelect: 'none', pointerEvents: 'none',
-              }}
-            >
+            <div style={{
+              width: 34, height: 34, borderRadius: '50%',
+              background: 'var(--c-gold)', color: 'var(--c-navy)',
+              fontSize: 14, fontWeight: 800,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              userSelect: 'none', pointerEvents: 'none',
+            }}>
               {initial}
             </div>
           </button>
         </div>
       </div>
+
+      {/* Dropdown user — via Portal */}
+      <UserDropdown
+        open={userMenuOpen}
+        anchorRef={avatarRef}
+        userName={userName}
+        email={email}
+        onClose={() => setUserMenuOpen(false)}
+        onLogout={handleLogout}
+      />
     </header>
   );
 }

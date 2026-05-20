@@ -2,8 +2,10 @@
 
 /**
  * hooks/useNetworkStatus.ts
- * Deteksi status koneksi internet dan tampilkan toast kepada user.
- * Harus diintegrasikan di AppShell.
+ * Side-effect only: tampilkan toast saat koneksi internet berubah.
+ * Tidak me-return nilai — gunakan useIsOnline() untuk boolean reaktif.
+ *
+ * Pasang sekali di AppShell agar toast muncul di semua halaman.
  */
 
 import { useEffect, useRef } from 'react';
@@ -11,6 +13,13 @@ import { useToast } from '@/components/ui/Toast';
 
 export function useNetworkStatus() {
   const { showToast } = useToast();
+
+  // Gunakan ref agar handler online/offline selalu memanggil versi terbaru
+  // showToast tanpa perlu showToast di dependency array (menghindari re-register
+  // event listener setiap kali Toast context re-render)
+  const showToastRef = useRef(showToast);
+  useEffect(() => { showToastRef.current = showToast; });
+
   // Ref untuk mencegah toast muncul saat pertama kali mount
   const isFirstMount = useRef(true);
 
@@ -22,24 +31,23 @@ export function useNetworkStatus() {
 
     function handleOffline() {
       if (!isFirstMount.current) {
-        showToast('Koneksi internet terputus. Data tidak bisa disimpan.', 'warning');
+        showToastRef.current('Koneksi internet terputus. Data tidak bisa disimpan.', 'warning');
       }
     }
 
     function handleOnline() {
       if (!isFirstMount.current) {
-        showToast('Koneksi internet pulih.', 'success');
+        showToastRef.current('Koneksi internet pulih.', 'success');
       }
     }
 
     window.addEventListener('offline', handleOffline);
-    window.addEventListener('online', handleOnline);
+    window.addEventListener('online',  handleOnline);
 
     return () => {
       clearTimeout(timer);
       window.removeEventListener('offline', handleOffline);
-      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('online',  handleOnline);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, []); // [] aman karena showToast dikaptus via ref di atas
 }

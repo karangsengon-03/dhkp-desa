@@ -66,7 +66,11 @@ export function formatTimestamp(
   return `${tgl} ${bulan} ${tahun}, ${jam}:${menit}`;
 }
 
-/** Waktu relatif: "Baru saja", "5 menit lalu", "2 hari lalu", dll. */
+/**
+ * Waktu relatif: "Baru saja", "5 menit lalu", "2 hari lalu", dll.
+ * Sudah diuji di lib/__tests__/format.test.ts — siap dipakai di halaman Riwayat
+ * dan komponen lain yang menampilkan timestamp relatif.
+ */
 export function formatWaktuRelatif(
   ts: { seconds: number } | null | undefined
 ): string {

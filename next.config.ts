@@ -20,9 +20,10 @@ const securityHeaders = [
     // CSP disesuaikan untuk Firebase Auth + Firestore + Vercel Analytics
     // 'unsafe-eval'   : diperlukan oleh Next.js dev mode dan Firebase internals
     // 'unsafe-inline' : diperlukan untuk style inline di komponen
+    // va.vercel-scripts.com: wajib di script-src agar Vercel Analytics & Speed Insights berfungsi
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://apis.google.com https://www.gstatic.com",
+      "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://apis.google.com https://www.gstatic.com https://va.vercel-scripts.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' blob: data: https://firebasestorage.googleapis.com",
@@ -55,7 +56,20 @@ const nextConfig: NextConfig = {
       // Manifest — fresh tiap request
       {
         source:  '/manifest.json',
-        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+        headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
+      },
+      // Static assets — cache 1 tahun (immutable karena nama file berisi hash)
+      {
+        source:  '/icons/(.*)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
+        source:  '/apple-touch-icon.png',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
+        source:  '/favicon-32x32.png',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
     ];
   },

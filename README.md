@@ -59,7 +59,7 @@ Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancan
 
 3. **Buat file `.env.local`** dari template:
    ```bash
-   cp .env.example .env.local
+   cp .env.local.example .env.local
    ```
    Isi semua nilai Firebase di `.env.local`. Lihat bagian [Konfigurasi Firebase](#konfigurasi-firebase).
 

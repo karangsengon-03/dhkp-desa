@@ -39,6 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
--e 
+
 # Service worker — generated at build time dari sw.template.js
 /public/sw.js
+
+# Script deploy lokal — tidak perlu di-track Git
+deploy.bat
+deploy.sh

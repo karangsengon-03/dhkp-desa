@@ -78,7 +78,7 @@ export default function PengaturanPage() {
 
   if (loading) {
     return (
-      <AppShell pageTitle="Pengaturan">
+      <AppShell>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 'var(--s12) 0', gap: 'var(--s3)' }}>
           <RefreshCw size={20} className="animate-spin" style={{ color: 'var(--c-navy)' }} />
           <span style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}>Memuat pengaturan...</span>
@@ -88,7 +88,7 @@ export default function PengaturanPage() {
   }
 
   return (
-    <AppShell pageTitle="Pengaturan">
+    <AppShell>
       <LockBanner lock={lock} />
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s5)' }}>
@@ -108,7 +108,7 @@ export default function PengaturanPage() {
         />
 
         {/* Kunci Data Global */}
-        <SeksiKunci lock={lock} userEmail={user?.email ?? null} />
+        <SeksiKunci />
 
         {/* Cadangan Data */}
         <div className="card" style={{ padding: 'var(--s5)' }}>

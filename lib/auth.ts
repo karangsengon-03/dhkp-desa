@@ -1,3 +1,18 @@
+/**
+ * lib/auth.ts
+ *
+ * Firebase Auth client-side operations.
+ *
+ * Session cookie management:
+ *   - Sebelumnya: document.cookie langsung (tidak httpOnly, rentan XSS)
+ *   - Sekarang: via POST/DELETE /api/auth/session yang set cookie httpOnly server-side
+ *
+ * Cookie properties yang sekarang diterapkan:
+ *   httpOnly  = true  → tidak bisa dibaca JavaScript (XSS safe)
+ *   secure    = true  → hanya di HTTPS (production)
+ *   sameSite  = 'lax' → aman CSRF, kompatibel link dari WhatsApp/email
+ */
+
 import {
   signInWithEmailAndPassword,
   signOut,
@@ -9,32 +24,39 @@ import {
 } from 'firebase/auth';
 import { auth } from './firebase';
 
-setPersistence(auth, browserLocalPersistence).catch(() => {});
+// Firebase Auth persistence — sesi tetap aktif setelah browser ditutup/refresh
+setPersistence(auth, browserLocalPersistence).catch(() => {
+  // Gagal set persistence tidak fatal — Firebase tetap bisa login
+});
 
-function isHttps(): boolean {
-  return typeof window !== 'undefined' && window.location.protocol === 'https:';
+/** Set cookie sesi httpOnly via API route server-side */
+async function setSessionCookie(): Promise<void> {
+  try {
+    await fetch('/api/auth/session', { method: 'POST' });
+  } catch {
+    // Gagal set cookie tidak mencegah login — middleware akan handle redirect
+  }
 }
 
-function setSessionCookie() {
-  if (typeof document === 'undefined') return;
-  const secureFlag = isHttps() ? '; Secure' : '';
-  document.cookie = `dhkp_session=1; path=/; SameSite=Strict; max-age=604800${secureFlag}`;
-}
-
-function clearSessionCookie() {
-  if (typeof document === 'undefined') return;
-  const secureFlag = isHttps() ? '; Secure' : '';
-  document.cookie = `dhkp_session=; path=/; SameSite=Strict; max-age=0${secureFlag}`;
+/** Clear cookie sesi httpOnly via API route server-side */
+async function clearSessionCookie(): Promise<void> {
+  try {
+    await fetch('/api/auth/session', { method: 'DELETE' });
+  } catch {
+    // Gagal clear cookie tidak kritis — signOut() sudah cukup untuk invalidate sesi
+  }
 }
 
 export async function loginWithEmail(email: string, password: string) {
   const result = await signInWithEmailAndPassword(auth, email, password);
-  setSessionCookie();
+  // Set cookie httpOnly via API route — bukan document.cookie
+  await setSessionCookie();
   return result;
 }
 
 export async function logout() {
-  clearSessionCookie();
+  // Clear cookie httpOnly via API route — bukan document.cookie
+  await clearSessionCookie();
   // Sengaja TIDAK hapus dhkp_saved_user — email & password tetap tersimpan
   // untuk kemudahan login ulang. Apps ini hanya diakses admin internal desa.
   return signOut(auth);
@@ -64,24 +86,25 @@ export function getSavedCredentials(): { email: string; password: string; displa
   }
 }
 
-export function saveCredentials(email: string, password: string, displayName: string) {
+export function saveCredentials(email: string, password: string, displayName: string): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem('dhkp_saved_user', JSON.stringify({ email, password, displayName }));
 }
 
-// Alias lama — backward compat
+// Alias backward-compat untuk komponen yang masih pakai nama lama
 export const getSavedUser = getSavedCredentials;
-export function saveUser(email: string, displayName: string) {
-  // Panggil dengan password kosong — akan di-overwrite oleh saveCredentials
+
+export function saveUser(email: string, displayName: string): void {
   if (typeof window === 'undefined') return;
   const existing = getSavedCredentials();
   localStorage.setItem('dhkp_saved_user', JSON.stringify({
     email,
-    password: existing?.password ?? '',
+    password:    existing?.password ?? '',
     displayName,
   }));
 }
-export function clearSavedUser() {
+
+export function clearSavedUser(): void {
   if (typeof window === 'undefined') return;
   localStorage.removeItem('dhkp_saved_user');
 }

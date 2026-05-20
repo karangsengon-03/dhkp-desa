@@ -78,7 +78,7 @@ export default function LoginPage() {
               boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
             }}
           />
-          <h1 style={{ fontSize: 28, fontWeight: 800, color: '#ffffff', letterSpacing: '-0.5px', marginBottom: 4 }}>
+          <h1 style={{ fontSize: 28, fontWeight: 800, color: 'var(--c-inv)', letterSpacing: '-0.5px', marginBottom: 4 }}>
             DHKP
           </h1>
           <p style={{ fontSize: 15, fontWeight: 500, color: 'var(--c-gold)' }}>
@@ -88,11 +88,11 @@ export default function LoginPage() {
 
         {/* Card */}
         <div style={{
-          background: '#ffffff', borderRadius: 16,
+          background: 'var(--c-surface)', borderRadius: 16,
           padding: '32px 28px',
           boxShadow: '0 24px 64px rgba(0,0,0,0.4)',
         }}>
-          <p style={{ fontSize: 15, fontWeight: 600, color: '#1A1A1A', textAlign: 'center', marginBottom: 24 }}>
+          <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--c-t1)', textAlign: 'center', marginBottom: 24 }}>
             Masuk ke Sistem
           </p>
 
@@ -100,7 +100,7 @@ export default function LoginPage() {
 
             {/* Email */}
             <div>
-              <label htmlFor="login-email" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#595959', marginBottom: 8 }}>
+              <label htmlFor="login-email" style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 8 }}>
                 Email
               </label>
               <input
@@ -117,7 +117,7 @@ export default function LoginPage() {
 
             {/* Kata Sandi */}
             <div>
-              <label htmlFor="login-password" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#595959', marginBottom: 8 }}>
+              <label htmlFor="login-password" style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 8 }}>
                 Kata Sandi
               </label>
               <div style={{ position: 'relative' }}>
@@ -142,7 +142,7 @@ export default function LoginPage() {
                     width: 48, height: 48,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     background: 'transparent', border: 'none',
-                    cursor: 'pointer', color: '#767676',
+                    cursor: 'pointer', color: 'var(--c-t3)',
                     borderRadius: '0 8px 8px 0',
                   }}
                 >
@@ -157,9 +157,9 @@ export default function LoginPage() {
                 type="checkbox"
                 checked={remember}
                 onChange={e => setRemember(e.target.checked)}
-                style={{ width: 18, height: 18, flexShrink: 0, cursor: 'pointer', accentColor: '#1E3A5F' }}
+                style={{ width: 18, height: 18, flexShrink: 0, cursor: 'pointer', accentColor: 'var(--c-navy)' }}
               />
-              <span style={{ fontSize: 14, color: '#595959', userSelect: 'none' }}>
+              <span style={{ fontSize: 14, color: 'var(--c-t3)', userSelect: 'none' }}>
                 Ingat email &amp; kata sandi
               </span>
             </label>
@@ -171,8 +171,8 @@ export default function LoginPage() {
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 gap: 8, width: '100%', height: 52,
-                background: submitting ? '#4A6A8F' : '#1E3A5F',
-                color: '#ffffff', border: 'none',
+                background: submitting ? 'var(--c-navy-mid)' : 'var(--c-navy)',
+                color: 'var(--c-inv)', border: 'none',
                 borderRadius: 8, fontSize: 16,
                 fontWeight: 700, fontFamily: 'inherit',
                 cursor: submitting ? 'not-allowed' : 'pointer',
@@ -185,7 +185,7 @@ export default function LoginPage() {
                   <span style={{
                     width: 18, height: 18,
                     border: '2px solid rgba(255,255,255,0.35)',
-                    borderTopColor: '#fff',
+                    borderTopColor: 'var(--c-inv)',
                     borderRadius: '50%',
                     display: 'inline-block',
                     animation: 'spin 0.7s linear infinite',
@@ -198,7 +198,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p style={{ textAlign: 'center', marginTop: 20, fontSize: 13, color: '#A0A0A0' }}>
+          <p style={{ textAlign: 'center', marginTop: 20, fontSize: 14, color: 'var(--c-t4)' }}>
             Desa Karang Sengon · PBB-P2
           </p>
         </div>
@@ -208,15 +208,15 @@ export default function LoginPage() {
           .login-input {
             display: block; width: 100%; height: 48px;
             padding: 0 14px; font-size: 15px; font-family: inherit;
-            color: #1A1A1A; background: #F8F9FA;
-            border: 1.5px solid #DDD8CE; border-radius: 8px;
+            color: var(--c-t1); background: var(--c-surface-2);
+            border: 1.5px solid var(--c-border); border-radius: 8px;
             box-sizing: border-box;
             transition: border-color 150ms ease, box-shadow 150ms ease;
           }
           .login-input:focus, .login-input:focus-visible {
             outline: 2px solid transparent; outline-offset: 2px;
-            border-color: #1E3A5F; background: #fff;
-            box-shadow: 0 0 0 3px rgba(30,58,95,0.15);
+            border-color: var(--c-navy); background: var(--c-surface);
+            box-shadow: 0 0 0 3px var(--c-navy-soft);
           }
         `}</style>
       </div>
