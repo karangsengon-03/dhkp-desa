@@ -23,7 +23,6 @@
 import { NextResponse } from 'next/server';
 
 const SESSION_COOKIE_NAME   = 'dhkp_session';
-const SESSION_MAX_AGE_SEC   = 60 * 60 * 24 * 7; // 7 hari
 
 export async function POST() {
   const isProd = process.env.NODE_ENV === 'production';
@@ -31,9 +30,10 @@ export async function POST() {
   const response = NextResponse.json({ success: true });
   response.cookies.set(SESSION_COOKIE_NAME, '1', {
     httpOnly: true,
-    secure:   isProd,       // Secure flag hanya di production (HTTPS)
-    sameSite: 'lax',        // lax: aman dari CSRF, kompatibel dengan link dari WhatsApp/email
-    maxAge:   SESSION_MAX_AGE_SEC,
+    secure:   isProd,
+    sameSite: 'lax',
+    // Tidak ada maxAge → cookie sesi saja (hilang saat browser ditutup)
+    // Sehingga setiap buka browser baru, user harus login ulang
     path:     '/',
   });
 

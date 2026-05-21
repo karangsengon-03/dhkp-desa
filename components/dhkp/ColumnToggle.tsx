@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Columns, Check } from 'lucide-react';
+import { zIndex } from '@/tokens';
 
 export type ColKey =
   | 'nop' | 'nomorInduk' | 'namaWajibPajak' | 'alamatObjekPajak'
@@ -113,7 +114,7 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: Props) {
       {open && (
         <div style={{
           position: 'absolute', top: 'calc(100% + 6px)', right: 0,
-          zIndex: 20, width: 220,  // dropdown — komponen relatif, cukup di atas konten normal
+          zIndex: zIndex.popover, width: 220,
           background: 'var(--c-surface)',
           border: '1px solid var(--c-border-md)',
           borderRadius: 10, boxShadow: '0 8px 24px rgba(0,0,0,0.15)',

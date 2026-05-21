@@ -20,7 +20,7 @@ export default function LoginPage() {
   const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // Redirect jika sudah login
+  // Redirect jika sudah login (setelah berhasil login di tab ini)
   useEffect(() => {
     if (!loading && user) router.replace(ROUTES.dashboard);
   }, [user, loading, router]);

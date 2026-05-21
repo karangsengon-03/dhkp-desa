@@ -166,33 +166,35 @@ export default function DataPage() {
           <Button variant="primary" size="sm" onClick={handleOpenAdd} disabled={isLocked}>
             <Plus size={15} /> Tambah Data
           </Button>
-          <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
         </div>
       </div>
 
       {/* Lock Banner */}
       <LockBanner lock={lock} />
 
-      {/* Badge filter */}
-      <div className="flex flex-wrap gap-3 mb-6">
-        <FilterBadge
-          label="Semua" value={total}
-          icon={<Users size={15} />}
-          color="var(--c-navy)" bg="var(--c-navy-soft)"
-          active={filterStatus === 'semua'} onClick={() => handleFilterChange('semua')}
-        />
-        <FilterBadge
-          label="Lunas" value={jumlahLunas}
-          icon={<CheckCircle size={15} />}
-          color="var(--c-ok)" bg="var(--c-ok-soft)"
-          active={filterStatus === 'lunas'} onClick={() => handleFilterChange('lunas')}
-        />
-        <FilterBadge
-          label="Belum Lunas" value={jumlahBelum}
-          icon={<XCircle size={15} />}
-          color="var(--c-err)" bg="var(--c-err-soft)"
-          active={filterStatus === 'belum'} onClick={() => handleFilterChange('belum')}
-        />
+      {/* Badge filter + ColumnToggle dalam satu baris — tidak wrap/pecah di mobile */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
+        <div className="flex flex-wrap gap-2">
+          <FilterBadge
+            label="Semua" value={total}
+            icon={<Users size={15} />}
+            color="var(--c-navy)" bg="var(--c-navy-soft)"
+            active={filterStatus === 'semua'} onClick={() => handleFilterChange('semua')}
+          />
+          <FilterBadge
+            label="Lunas" value={jumlahLunas}
+            icon={<CheckCircle size={15} />}
+            color="var(--c-ok)" bg="var(--c-ok-soft)"
+            active={filterStatus === 'lunas'} onClick={() => handleFilterChange('lunas')}
+          />
+          <FilterBadge
+            label="Belum Lunas" value={jumlahBelum}
+            icon={<XCircle size={15} />}
+            color="var(--c-err)" bg="var(--c-err-soft)"
+            active={filterStatus === 'belum'} onClick={() => handleFilterChange('belum')}
+          />
+        </div>
+        <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
       </div>
 
       {/* Search */}
@@ -233,15 +235,15 @@ export default function DataPage() {
 
       {/* Pagination */}
       {!loading && totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4 flex-wrap gap-2">
-          <p style={{ color: 'var(--c-t3)', fontSize: 'var(--t-xs)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, gap: 12, flexWrap: 'wrap' }}>
+          <p style={{ color: 'var(--c-t3)', fontSize: 'var(--t-xs)', whiteSpace: 'nowrap' }}>
             Halaman {safePage} dari {totalPages} &bull; {filtered.length} record
           </p>
-          <div className="flex items-center gap-1 flex-wrap">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap' }}>
             <PaginBtn onClick={() => setCurrentPage(1)} disabled={safePage === 1} label="«" />
             <PaginBtn onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={safePage === 1} label={<ChevronLeft size={14} />} />
             {Array.from({ length: totalPages }, (_, i) => i + 1)
-              .filter(p => p === 1 || p === totalPages || Math.abs(p - safePage) <= 2)
+              .filter(p => p === 1 || p === totalPages || Math.abs(p - safePage) <= 1)
               .reduce<(number | '...')[]>((acc, p, i, arr) => {
                 if (i > 0 && (p as number) - (arr[i - 1] as number) > 1) acc.push('...');
                 acc.push(p);
@@ -249,7 +251,7 @@ export default function DataPage() {
               }, [])
               .map((p, i) =>
                 p === '...' ? (
-                  <span key={`e${i}`} className="px-2" style={{ color: 'var(--c-t4)', fontSize: 'var(--t-xs)' }}>…</span>
+                  <span key={`e${i}`} style={{ padding: '0 4px', color: 'var(--c-t4)', fontSize: 'var(--t-xs)', userSelect: 'none' }}>…</span>
                 ) : (
                   <PaginBtn
                     key={p}

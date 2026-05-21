@@ -87,12 +87,15 @@ export function RecordTable({
   }
 
   return (
+    <>
     <div className="table-wrapper">
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
-            {/* NO — selalu tampil */}
-            <th style={thStyle()}><span style={{ display: 'flex', justifyContent: 'center' }}>No</span></th>
+            {/* NO — selalu tampil, sticky kiri */}
+            <th style={{ ...thStyle(), position: 'sticky', left: 0, zIndex: zIndex.raised + 1 }}>
+              <span style={{ display: 'flex', justifyContent: 'center' }}>No</span>
+            </th>
             {show('nop')              && <th style={thStyle()}>NOP</th>}
             {show('nomorInduk')       && <th style={thStyle()}>No. Induk</th>}
             {show('namaWajibPajak')   && <th style={thStyle()}>Nama Wajib Pajak</th>}
@@ -108,7 +111,7 @@ export function RecordTable({
             <th style={{
               background: 'var(--c-navy)', color: 'var(--c-inv)',
               fontSize: 'var(--t-xs)', fontWeight: 700, textTransform: 'uppercase',
-              letterSpacing: '0.05em', height: 44, padding: '0 12px',
+              letterSpacing: '0.05em', height: 44, padding: '0 16px 0 12px',
               textAlign: 'center', whiteSpace: 'nowrap',
               position: 'sticky', right: 0, zIndex: zIndex.raised,
             }}>
@@ -126,8 +129,8 @@ export function RecordTable({
             return (
               <tr key={record.id} style={{ background: rowBg, borderBottom: '1px solid var(--c-border)' }}>
 
-                {/* No */}
-                <td style={{ padding: '0 12px', height: 52, textAlign: 'center', fontSize: 14, color: 'var(--c-t3)', fontWeight: 500, whiteSpace: 'nowrap', minWidth: 48 }}>
+                {/* No — sticky kiri */}
+                <td style={{ padding: '0 12px', height: 52, textAlign: 'center', fontSize: 14, color: 'var(--c-t3)', fontWeight: 500, whiteSpace: 'nowrap', minWidth: 48, position: 'sticky', left: 0, background: rowBg, zIndex: 1 }}>
                   {startIdx + idx + 1}
                 </td>
 
@@ -223,11 +226,11 @@ export function RecordTable({
 
                 {/* Aksi */}
                 <td style={{
-                  padding: '0 8px', height: 52,
+                  padding: '0 12px 0 8px', height: 52,
                   position: 'sticky', right: 0,
                   background: isLunas ? 'var(--c-ok-soft)' : rowBg,
                   borderLeft: '1px solid var(--c-border)',
-                  minWidth: 108,
+                  minWidth: 116,
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                     <button
@@ -252,72 +255,37 @@ export function RecordTable({
             );
           })}
         </tbody>
-
-        <tfoot>
-          {/* Baris 1 — Total halaman ini */}
-          <tr style={{ background: 'var(--c-navy-soft)', borderTop: '2px solid var(--c-border-md)' }} data-row="subtotal" >
-            <td
-              colSpan={
-                1 +
-                (show('nop') ? 1 : 0) +
-                (show('nomorInduk') ? 1 : 0) +
-                (show('namaWajibPajak') ? 1 : 0) +
-                (show('alamatObjekPajak') ? 1 : 0)
-              }
-              style={{ padding: '10px 12px', fontSize: 'var(--t-xs)', fontWeight: 600, color: 'var(--c-t2)', textAlign: 'right' }}
-            >
-              Total Halaman Ini
-            </td>
-            {show('pajakTerhutang') && (
-              <td data-col="total" style={{ padding: '10px 12px', textAlign: 'right', fontSize: 14, fontWeight: 700, color: 'var(--c-navy-mid)', whiteSpace: 'nowrap' }}>
-                {formatRupiah(totalPajakPage)}
-              </td>
-            )}
-            <td
-              colSpan={
-                (show('perubahanPajak') ? 1 : 0) +
-                (show('statusLunas') ? 1 : 0) +
-                (show('tanggalBayar') ? 1 : 0) +
-                (show('luasTanah') ? 1 : 0) +
-                (show('luasBangunan') ? 1 : 0) +
-                (show('dikelolaOleh') ? 1 : 0) +
-                1 /* kolom Aksi selalu ada */
-              }
-            />
-          </tr>
-          {/* Baris 2 — Total kumulatif s.d. halaman ini */}
-          <tr style={{ background: 'var(--c-navy)', borderTop: '1px solid var(--c-border-md)' }}>
-            <td
-              colSpan={
-                1 +
-                (show('nop') ? 1 : 0) +
-                (show('nomorInduk') ? 1 : 0) +
-                (show('namaWajibPajak') ? 1 : 0) +
-                (show('alamatObjekPajak') ? 1 : 0)
-              }
-              style={{ padding: '10px 12px', fontSize: 'var(--t-xs)', fontWeight: 700, color: 'var(--c-inv)', textAlign: 'right' }}
-            >
-              Total s.d. Halaman Ini
-            </td>
-            {show('pajakTerhutang') && (
-              <td style={{ padding: '10px 12px', textAlign: 'right', fontSize: 14, fontWeight: 800, color: 'var(--c-gold)', whiteSpace: 'nowrap' }}>
-                {formatRupiah(totalPajakAll)}
-              </td>
-            )}
-            <td
-              colSpan={
-                (show('perubahanPajak') ? 1 : 0) +
-                (show('statusLunas') ? 1 : 0) +
-                (show('tanggalBayar') ? 1 : 0) +
-                (show('luasTanah') ? 1 : 0) +
-                (show('luasBangunan') ? 1 : 0) +
-                (show('dikelolaOleh') ? 1 : 0) +
-                1 /* kolom Aksi selalu ada */
-              }
-            />
-          </tr>
-        </tfoot>
       </table>
     </div>
+
+    {/* Total rows di luar table-wrapper — selalu terlihat, tidak bisa di-scroll */}
+    <div style={{ borderTop: '2px solid var(--c-border-md)' }}>
+      {/* Baris 1 — Total halaman ini */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '10px 16px', background: 'var(--c-navy-soft)',
+      }}>
+        <span style={{ fontSize: 'var(--t-xs)', fontWeight: 600, color: 'var(--c-t2)' }}>
+          Total Halaman Ini
+        </span>
+        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--c-navy-icon)', whiteSpace: 'nowrap' }}>
+          {formatRupiah(totalPajakPage)}
+        </span>
+      </div>
+      {/* Baris 2 — Total s.d. halaman ini */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '10px 16px', background: 'var(--c-navy)',
+        borderTop: '1px solid rgba(255,255,255,0.08)',
+      }}>
+        <span style={{ fontSize: 'var(--t-xs)', fontWeight: 700, color: 'var(--c-inv)' }}>
+          Total s.d. Halaman Ini
+        </span>
+        <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--c-gold)', whiteSpace: 'nowrap' }}>
+          {formatRupiah(totalPajakAll)}
+        </span>
+      </div>
+    </div>
+  </> 
   );
 }

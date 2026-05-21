@@ -163,7 +163,7 @@ export default function HistoriDetailPage() {
 
   return (
     <AppShell>
-      <div style={{ maxWidth: 800, margin: '0 auto', padding: '0 16px 60px' }}>
+      <div style={{ paddingBottom: 60 }}>
 
         {/* Header */}
         <div style={{ padding: '16px 0 12px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>

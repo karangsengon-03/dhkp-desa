@@ -127,7 +127,7 @@ export default function PetaBlokDetailPage() {
 
   return (
     <AppShell>
-      <div style={{ maxWidth: 900, margin: '0 auto', padding: '0 16px 40px' }}>
+      <div style={{ paddingBottom: 40 }}>
 
         {/* Header */}
         <div style={{ padding: '16px 0 12px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>

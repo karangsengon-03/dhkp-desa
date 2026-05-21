@@ -83,7 +83,7 @@ export default function PetaBlokPage() {
 
   return (
     <AppShell>
-      <div style={{ maxWidth: 720, margin: '0 auto', padding: '0 16px 40px' }}>
+      <div>
 
         {/* Page header */}
         <div style={{
