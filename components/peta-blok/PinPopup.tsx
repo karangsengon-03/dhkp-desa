@@ -61,7 +61,7 @@ export function PinPopup({ pin, records, onClose }: PinPopupProps) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{
               width: 32, height: 32, borderRadius: '50%',
-              background: 'var(--c-navy-icon)', color: 'var(--c-inv)',
+              background: 'var(--c-navy)', color: 'var(--c-inv)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 13, fontWeight: 800, flexShrink: 0,
             }}>

@@ -273,7 +273,7 @@ export function HistoriEntriForm({
             </button>
           )}
           <button onClick={onClose} style={{ flex: 1, height: 44, borderRadius: 'var(--r-sm)', background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
-          <button onClick={handleSave} disabled={saving} style={{ flex: 2, height: 44, borderRadius: 'var(--r-sm)', background: 'var(--c-navy-icon)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1 }}>
+          <button onClick={handleSave} disabled={saving} style={{ flex: 2, height: 44, borderRadius: 'var(--r-sm)', background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1 }}>
             {saving ? 'Menyimpan...' : 'Simpan Entri'}
           </button>
         </div>

@@ -29,7 +29,7 @@ interface RecordTableProps {
 /** Style helper untuk TH — didefinisikan di luar komponen agar tidak jadi "component during render" */
 function thStyle(right?: boolean): React.CSSProperties {
   return {
-    background: 'var(--c-navy-icon)', color: 'var(--c-inv)',
+    background: 'var(--c-navy)', color: 'var(--c-inv)',
     fontSize: 'var(--t-xs)', fontWeight: 700,
     textTransform: 'uppercase', letterSpacing: '0.05em',
     height: 44, padding: '0 12px',
@@ -106,7 +106,7 @@ export function RecordTable({
             {show('dikelolaOleh')     && <th style={thStyle()}>Dikelola</th>}
             {/* AKSI — selalu tampil */}
             <th style={{
-              background: 'var(--c-navy-icon)', color: 'var(--c-inv)',
+              background: 'var(--c-navy)', color: 'var(--c-inv)',
               fontSize: 'var(--t-xs)', fontWeight: 700, textTransform: 'uppercase',
               letterSpacing: '0.05em', height: 44, padding: '0 12px',
               textAlign: 'center', whiteSpace: 'nowrap',

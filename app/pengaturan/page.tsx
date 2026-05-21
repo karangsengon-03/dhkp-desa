@@ -109,7 +109,7 @@ export default function PengaturanPage() {
         {/* Cadangan Data */}
         <div className="card" style={{ padding: 'var(--s5)' }}>
           <div className="section-header">
-            <div style={{ width: 36, height: 36, borderRadius: 'var(--r-md)', background: 'var(--c-navy-icon)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 'var(--r-md)', background: 'var(--c-navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <Download size={18} style={{ color: 'var(--c-inv)' }} />
             </div>
             <div>

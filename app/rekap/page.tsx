@@ -76,7 +76,7 @@ export default function RekapPage() {
           .no-print { display: none !important; }
           body { background: white !important; }
           .card { box-shadow: none !important; border: 1px solid var(--c-border) !important; break-inside: avoid; }
-          .dhkp-table thead tr { background: var(--c-navy-icon) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .dhkp-table thead tr { background: var(--c-navy) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
       `}</style>
 
