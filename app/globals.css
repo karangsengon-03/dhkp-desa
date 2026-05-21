@@ -15,6 +15,7 @@
   --c-navy-mid:    #2D5080;
   --c-navy-soft:   #EBF1F8;   /* bg ringan untuk icon, hover */
   --c-navy-icon:   #1E3A5F;   /* warna ikon navy — di dark mode jadi biru terang */
+  --c-toggle-off:  #C5CBD6;   /* toggle track saat OFF — abu netral */
 
   --c-gold:        #C9A227;
   --c-gold-dark:   #A68420;
@@ -83,8 +84,9 @@
   /* Navy untuk NAV/HEADER tetap gelap — tidak berubah */
   --c-navy:        #1E3A5F;
   --c-navy-dark:   #152A45;
-  --c-navy-soft:   #1E3A5F40;  /* bg icon di dark: navy transparan agar kelihatan beda dari card */
+  --c-navy-soft:   #243B55;   /* bg icon/hover di dark: lebih terang dari card, kontras cukup */
   --c-navy-icon:   #7EB3F0;   /* PENTING: biru terang — ikon navy kelihatan di atas bg gelap */
+  --c-toggle-off:  #4A5568;   /* toggle track OFF di dark — abu cukup terang agar thumb kelihatan */
   /* --c-navy-mid override di dark mode: biru terang (#5B8FD4) agar kontras di atas bg gelap */
   --c-navy-mid:    #5B8FD4;
 
@@ -482,32 +484,49 @@ body {
   color: var(--c-navy-icon);
 }
 
-/* Tabel: warna teks navy → pakai token teks biasa di dark mode */
+/* Tabel body: pajak dan total pakai biru terang agar terbaca */
 [data-theme="dark"] .dhkp-table td[data-col="pajak"],
 [data-theme="dark"] .dhkp-table td[data-col="total"] {
-  color: #90BBE8 !important;  /* biru terang menggantikan navy gelap */
+  color: var(--c-navy-icon) !important;
 }
 
-/* Subtotal row di tabel: navy-soft bg terlalu gelap di dark */
+/* Subtotal row 1 ("Total Halaman Ini") — navy-soft bg + navy-icon text */
 [data-theme="dark"] .dhkp-table tfoot tr:first-child {
-  background: #1E2A40 !important;
+  background: #1C2D42 !important;  /* sedikit lebih terang dari card surface */
 }
 [data-theme="dark"] .dhkp-table tfoot tr:first-child td {
-  color: #90BBE8 !important;
+  color: var(--c-t2) !important;
+}
+
+/* Subtotal row 2 ("Total s.d. Halaman Ini") — navy tetap gelap, teks gold tetap */
+/* Tidak perlu override, navy sudah gelap di dark mode → gold terbaca ✓ */
+
+/* Hover baris tabel di dark mode — navy-soft (#243B55) cukup kontras */
+[data-theme="dark"] .dhkp-table tbody tr:hover {
+  background: var(--c-navy-soft) !important;
 }
 
 /* Tombol edit (navy-soft bg) di dark mode */
 [data-theme="dark"] button[data-action="edit"] {
-  background: #243B55 !important;
-  color: #90BBE8 !important;
+  background: var(--c-navy-soft) !important;
+  color: var(--c-navy-icon) !important;
+}
+
+/* row-lunas hover di dark mode */
+[data-theme="dark"] .dhkp-table tbody tr.row-lunas:hover {
+  background: #0A2E1A !important;
 }
 
 /*
  * Stat icon dark mode: icon color sudah menggunakan --c-navy-icon (biru terang di dark).
  * Tidak perlu filter — token sudah handle perbedaan light/dark.
  */
-[data-theme="dark"] .stat-icon {
-  /* background transparan agar tetap kelihatan berbeda dari card surface */
+
+/* Pagination button hover di dark mode */
+[data-theme="dark"] .page-btn:hover:not(:disabled) {
+  background: var(--c-navy-soft) !important;
+  border-color: var(--c-navy-icon) !important;
+  color: var(--c-navy-icon) !important;
 }
 
 /* ═══════════════════════════════════════════════════════

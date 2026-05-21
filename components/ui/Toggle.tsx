@@ -30,7 +30,7 @@ export function Toggle({ checked, onChange, disabled = false, label }: TogglePro
             width: 40,
             height: 24,
             borderRadius: 'var(--r-full)',
-            backgroundColor: checked ? 'var(--c-navy)' : 'var(--c-border-md)',
+            backgroundColor: checked ? 'var(--c-navy-mid)' : 'var(--c-toggle-off)',
             transition: 'background-color 200ms ease',
             position: 'relative',
             flexShrink: 0,

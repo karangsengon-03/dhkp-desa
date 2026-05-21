@@ -139,7 +139,7 @@ export function RecordTable({
                       {record.nop && (
                         <button type="button" onClick={() => toggleReveal(record.id)}
                           aria-label={rev ? 'Sembunyikan NOP' : 'Tampilkan NOP'}
-                          style={{ width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--c-t4)', borderRadius: 4 }}>
+                          style={{ width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--c-t3)', borderRadius: 4 }}>
                           {rev ? <EyeOff size={14} /> : <Eye size={14} />}
                         </button>
                       )}
@@ -180,7 +180,7 @@ export function RecordTable({
                 {/* Perubahan */}
                 {show('perubahanPajak') && (
                   <td style={{ padding: '0 12px', height: 52, textAlign: 'right', whiteSpace: 'nowrap', minWidth: 120 }}>
-                    <span style={{ fontSize: 14, fontWeight: 500, color: record.perubahanPajak > 0 ? 'var(--c-ok)' : record.perubahanPajak < 0 ? 'var(--c-err)' : 'var(--c-t4)' }}>
+                    <span style={{ fontSize: 14, fontWeight: 500, color: record.perubahanPajak > 0 ? 'var(--c-ok)' : record.perubahanPajak < 0 ? 'var(--c-err)' : 'var(--c-t3)' }}>
                       {record.perubahanPajak !== 0 ? formatRupiah(record.perubahanPajak) : '-'}
                     </span>
                   </td>
@@ -264,7 +264,7 @@ export function RecordTable({
                 (show('namaWajibPajak') ? 1 : 0) +
                 (show('alamatObjekPajak') ? 1 : 0)
               }
-              style={{ padding: '10px 12px', fontSize: 'var(--t-xs)', fontWeight: 600, color: 'var(--c-t3)', textAlign: 'right' }}
+              style={{ padding: '10px 12px', fontSize: 'var(--t-xs)', fontWeight: 600, color: 'var(--c-t2)', textAlign: 'right' }}
             >
               Total Halaman Ini
             </td>
@@ -285,8 +285,8 @@ export function RecordTable({
               }
             />
           </tr>
-          {/* Baris 2 — Total kumulatif s.d. halaman ini (dari halaman 1 sampai halaman saat ini) */}
-          <tr style={{ background: 'var(--c-navy-icon)', borderTop: '1px solid var(--c-border-md)' }}>
+          {/* Baris 2 — Total kumulatif s.d. halaman ini */}
+          <tr style={{ background: 'var(--c-navy)', borderTop: '1px solid var(--c-border-md)' }}>
             <td
               colSpan={
                 1 +
