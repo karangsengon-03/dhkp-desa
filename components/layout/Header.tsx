@@ -33,6 +33,7 @@ function UserDropdown({
   onLogout: () => void;
 }) {
   const [pos, setPos] = useState({ top: 0, right: 0 });
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open && anchorRef.current) {
@@ -47,7 +48,11 @@ function UserDropdown({
   useEffect(() => {
     if (!open) return;
     function handleClick(e: MouseEvent) {
-      if (anchorRef.current && !anchorRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      // Tutup hanya jika klik di luar BOTH anchor button DAN panel dropdown
+      const insideAnchor = anchorRef.current?.contains(target);
+      const insidePanel  = panelRef.current?.contains(target);
+      if (!insideAnchor && !insidePanel) {
         onClose();
       }
     }
@@ -59,6 +64,7 @@ function UserDropdown({
 
   return createPortal(
     <div
+      ref={panelRef}
       style={{
         position: 'fixed',
         top: pos.top,
