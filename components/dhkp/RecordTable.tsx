@@ -29,7 +29,7 @@ interface RecordTableProps {
 /** Style helper untuk TH — didefinisikan di luar komponen agar tidak jadi "component during render" */
 function thStyle(right?: boolean): React.CSSProperties {
   return {
-    background: 'var(--c-navy)', color: 'var(--c-inv)',
+    background: 'var(--c-navy-icon)', color: 'var(--c-inv)',
     fontSize: 'var(--t-xs)', fontWeight: 700,
     textTransform: 'uppercase', letterSpacing: '0.05em',
     height: 44, padding: '0 12px',
@@ -75,7 +75,7 @@ export function RecordTable({
   if (records.length === 0) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '64px 16px', gap: 16 }}>
-        <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--c-navy-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--c-navy)' }}>
+        <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--c-navy-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--c-navy-icon)' }}>
           <FileX size={28} />
         </div>
         <div style={{ textAlign: 'center' }}>
@@ -106,7 +106,7 @@ export function RecordTable({
             {show('dikelolaOleh')     && <th style={thStyle()}>Dikelola</th>}
             {/* AKSI — selalu tampil */}
             <th style={{
-              background: 'var(--c-navy)', color: 'var(--c-inv)',
+              background: 'var(--c-navy-icon)', color: 'var(--c-inv)',
               fontSize: 'var(--t-xs)', fontWeight: 700, textTransform: 'uppercase',
               letterSpacing: '0.05em', height: 44, padding: '0 12px',
               textAlign: 'center', whiteSpace: 'nowrap',
@@ -234,7 +234,7 @@ export function RecordTable({
                       onClick={() => onEdit(record)}
                       disabled={isLocked}
                       aria-label={`Edit data ${record.namaWajibPajak}`}
-                      style={{ width: 44, height: 44, borderRadius: 6, border: 'none', cursor: isLocked ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--c-navy-soft)', color: 'var(--c-navy)', opacity: isLocked ? 0.35 : 1 }}
+                      style={{ width: 44, height: 44, borderRadius: 6, border: 'none', cursor: isLocked ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--c-navy-soft)', color: 'var(--c-navy-icon)', opacity: isLocked ? 0.35 : 1 }}
                     >
                       <Pencil size={16} />
                     </button>
@@ -286,7 +286,7 @@ export function RecordTable({
             />
           </tr>
           {/* Baris 2 — Total kumulatif s.d. halaman ini (dari halaman 1 sampai halaman saat ini) */}
-          <tr style={{ background: 'var(--c-navy)', borderTop: '1px solid var(--c-border-md)' }}>
+          <tr style={{ background: 'var(--c-navy-icon)', borderTop: '1px solid var(--c-border-md)' }}>
             <td
               colSpan={
                 1 +

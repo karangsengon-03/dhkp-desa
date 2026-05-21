@@ -14,6 +14,7 @@
   --c-navy-dark:   #152A45;
   --c-navy-mid:    #2D5080;
   --c-navy-soft:   #EBF1F8;   /* bg ringan untuk icon, hover */
+  --c-navy-icon:   #1E3A5F;   /* warna ikon navy — di dark mode jadi biru terang */
 
   --c-gold:        #C9A227;
   --c-gold-dark:   #A68420;
@@ -82,7 +83,8 @@
   /* Navy untuk NAV/HEADER tetap gelap — tidak berubah */
   --c-navy:        #1E3A5F;
   --c-navy-dark:   #152A45;
-  --c-navy-soft:   #243B55;   /* lebih terang dari navy agar ikon/teks terbaca */
+  --c-navy-soft:   #1E3A5F40;  /* bg icon di dark: navy transparan agar kelihatan beda dari card */
+  --c-navy-icon:   #7EB3F0;   /* PENTING: biru terang — ikon navy kelihatan di atas bg gelap */
   /* --c-navy-mid override di dark mode: biru terang (#5B8FD4) agar kontras di atas bg gelap */
   --c-navy-mid:    #5B8FD4;
 
@@ -277,7 +279,7 @@ body {
 .badge-ok      { background: var(--c-ok-soft);   color: var(--c-ok);   }
 .badge-err     { background: var(--c-err-soft);   color: var(--c-err);  }
 .badge-warn    { background: var(--c-warn-soft);  color: var(--c-warn); }
-.badge-navy    { background: var(--c-navy-soft);  color: var(--c-navy); }
+.badge-navy    { background: var(--c-navy-soft);  color: var(--c-navy-icon); }
 .badge-gold    { background: var(--c-gold-soft);  color: var(--c-gold-dark); }
 .badge-default { background: var(--c-surface-2);  color: var(--c-t3);   border: 1px solid var(--c-border-md); }
 
@@ -474,10 +476,10 @@ body {
   color: #F0F4FF;
 }
 
-/* Badge navy di dark mode — navy sebagai bg terlalu gelap */
+/* Badge navy di dark mode — gunakan token navy-soft dan navy-icon */
 [data-theme="dark"] .badge-navy {
-  background: #243B55;
-  color: #90BBE8;   /* biru terang di atas bg navy gelap */
+  background: var(--c-navy-soft);
+  color: var(--c-navy-icon);
 }
 
 /* Tabel: warna teks navy → pakai token teks biasa di dark mode */
@@ -501,18 +503,11 @@ body {
 }
 
 /*
- * Stat icon dark mode — navy-soft bg (#243B55) hampir sama warna dengan navy (#1E3A5F),
- * membuat ikon tidak kelihatan. Override warna bg dan ikon agar kontras di dark mode.
+ * Stat icon dark mode: icon color sudah menggunakan --c-navy-icon (biru terang di dark).
+ * Tidak perlu filter — token sudah handle perbedaan light/dark.
  */
 [data-theme="dark"] .stat-icon {
-  filter: brightness(1.55) saturate(1.15);
-}
-/* Edit button dark mode sudah dihandle di atas (button[data-action="edit"]).
-   Tambahan: button dengan bg navy-soft untuk konsistensi */
-[data-theme="dark"] button[data-action="lock"],
-[data-theme="dark"] button[data-action="unlock"] {
-  background: #243B55 !important;
-  color: #90BBE8 !important;
+  /* background transparan agar tetap kelihatan berbeda dari card surface */
 }
 
 /* ═══════════════════════════════════════════════════════

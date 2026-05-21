@@ -61,7 +61,7 @@ export function PinPopup({ pin, records, onClose }: PinPopupProps) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{
               width: 32, height: 32, borderRadius: '50%',
-              background: 'var(--c-navy)', color: 'var(--c-inv)',
+              background: 'var(--c-navy-icon)', color: 'var(--c-inv)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 13, fontWeight: 800, flexShrink: 0,
             }}>
@@ -99,7 +99,7 @@ export function PinPopup({ pin, records, onClose }: PinPopupProps) {
             padding: '8px 12px',
             background: 'var(--c-navy-soft)',
             borderRadius: 'var(--r-sm)',
-            fontSize: 13, color: 'var(--c-navy)',
+            fontSize: 13, color: 'var(--c-navy-icon)',
             display: 'flex', gap: 6, alignItems: 'flex-start',
             flexShrink: 0,
           }}>
@@ -171,7 +171,7 @@ export function PinPopup({ pin, records, onClose }: PinPopupProps) {
                         style={{
                           flex: 1, height: 36, borderRadius: 'var(--r-sm)',
                           background: 'var(--c-navy-soft)', border: 'none',
-                          color: 'var(--c-navy)', fontSize: 13, fontWeight: 600,
+                          color: 'var(--c-navy-icon)', fontSize: 13, fontWeight: 600,
                           cursor: 'pointer', display: 'flex', alignItems: 'center',
                           justifyContent: 'center', gap: 6,
                         }}

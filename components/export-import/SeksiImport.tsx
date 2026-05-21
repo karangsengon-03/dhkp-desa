@@ -269,8 +269,8 @@ export function SeksiImport({ isLocked }: SeksiImportProps) {
 
             {/* Progress bar */}
             {importProgress && (
-              <div style={{ padding: 'var(--s3) var(--s4)', borderRadius: 'var(--r-md)', background: 'var(--c-navy-soft)', border: '1px solid var(--c-navy)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 'var(--t-xs)', color: 'var(--c-navy)', fontWeight: 600 }}>
+              <div style={{ padding: 'var(--s3) var(--s4)', borderRadius: 'var(--r-md)', background: 'var(--c-navy-soft)', border: '1px solid var(--c-navy-icon)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 'var(--t-xs)', color: 'var(--c-navy-icon)', fontWeight: 600 }}>
                   <span>{importLoading ? 'Mengimport data...' : 'Import selesai'}</span>
                   <span>
                     {importProgress.done} dari {importProgress.total} diproses
@@ -278,7 +278,7 @@ export function SeksiImport({ isLocked }: SeksiImportProps) {
                   </span>
                 </div>
                 <div style={{ background: 'var(--c-border)', borderRadius: 'var(--r-full)', height: 8, overflow: 'hidden' }}>
-                  <div style={{ height: 8, background: 'var(--c-navy)', borderRadius: 'var(--r-full)', transition: 'width 200ms ease', width: `${Math.round((importProgress.done / importProgress.total) * 100)}%` }} />
+                  <div style={{ height: 8, background: 'var(--c-navy-icon)', borderRadius: 'var(--r-full)', transition: 'width 200ms ease', width: `${Math.round((importProgress.done / importProgress.total) * 100)}%` }} />
                 </div>
               </div>
             )}

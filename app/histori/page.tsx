@@ -166,7 +166,7 @@ export default function HistoriPage() {
           <div style={{ padding: '4px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
 
             {/* Info */}
-            <div style={{ padding: '10px 12px', background: 'var(--c-navy-soft)', borderRadius: 8, fontSize: 13, color: 'var(--c-navy)' }}>
+            <div style={{ padding: '10px 12px', background: 'var(--c-navy-soft)', borderRadius: 8, fontSize: 13, color: 'var(--c-navy-icon)' }}>
               Isi data identitas bidang tanah di bawah. Setelah disimpan, Anda akan langsung diarahkan ke halaman histori untuk mengisi riwayat kepemilikan lengkap (nama pemilik, peralihan, luas, keterangan, dll.).
             </div>
 

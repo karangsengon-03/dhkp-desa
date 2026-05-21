@@ -76,7 +76,7 @@ export default function RekapPage() {
           .no-print { display: none !important; }
           body { background: white !important; }
           .card { box-shadow: none !important; border: 1px solid var(--c-border) !important; break-inside: avoid; }
-          .dhkp-table thead tr { background: var(--c-navy) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .dhkp-table thead tr { background: var(--c-navy-icon) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
       `}</style>
 
@@ -105,7 +105,7 @@ export default function RekapPage() {
               >
                 {YEAR_OPTIONS.map((y) => <option key={y} value={y}>{y}</option>)}
               </select>
-              {loading && <RefreshCw size={16} className="animate-spin" style={{ color: 'var(--c-navy)' }} />}
+              {loading && <RefreshCw size={16} className="animate-spin" style={{ color: 'var(--c-navy-icon)' }} />}
               <button
                 className="btn btn-secondary"
                 style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)' }}
@@ -129,7 +129,7 @@ export default function RekapPage() {
 
           {loading ? (
             <div className="flex justify-center items-center" style={{ padding: 'var(--s12) 0' }}>
-              <RefreshCw size={28} className="animate-spin" style={{ color: 'var(--c-navy)' }} />
+              <RefreshCw size={28} className="animate-spin" style={{ color: 'var(--c-navy-icon)' }} />
             </div>
           ) : records.length === 0 ? (
             <div className="card flex flex-col items-center gap-3 text-center" style={{ padding: 'var(--s12)' }}>
@@ -143,7 +143,7 @@ export default function RekapPage() {
               {/* Stat Cards */}
               <div className="grid gap-4 mb-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
                 {[
-                  { icon: <Users size={20} />, label: 'Total Wajib Pajak', value: stats.total, sub: `Tahun ${tahun}`, color: 'var(--c-navy)', bg: 'var(--c-navy-soft)' },
+                  { icon: <Users size={20} />, label: 'Total Wajib Pajak', value: stats.total, sub: `Tahun ${tahun}`, color: 'var(--c-navy-icon)', bg: 'var(--c-navy-soft)' },
                   { icon: <CheckCircle size={20} />, label: 'Sudah Lunas', value: stats.lunas, sub: `${stats.persen}% dari total`, color: 'var(--c-ok)', bg: 'var(--c-ok-soft)' },
                   { icon: <XCircle size={20} />, label: 'Belum Lunas', value: stats.belum, sub: `${100 - stats.persen}% dari total`, color: 'var(--c-err)', bg: 'var(--c-err-soft)' },
                   { icon: <TrendingUp size={20} />, label: 'Persentase Lunas', value: `${stats.persen}%`, sub: stats.persen >= 75 ? 'Target tercapai' : 'Belum mencapai target', color: pColor, bg: stats.persen >= 75 ? 'var(--c-ok-soft)' : stats.persen >= 40 ? 'var(--c-warn-soft)' : 'var(--c-err-soft)' },
@@ -177,7 +177,7 @@ export default function RekapPage() {
               {/* Finance Cards */}
               <div className="grid gap-4 mb-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
                 {[
-                  { icon: <Banknote size={18} />, label: 'Total Pajak Terhutang', value: formatRupiah(stats.totalPajak), color: 'var(--c-navy)', bg: 'var(--c-navy-soft)' },
+                  { icon: <Banknote size={18} />, label: 'Total Pajak Terhutang', value: formatRupiah(stats.totalPajak), color: 'var(--c-navy-icon)', bg: 'var(--c-navy-soft)' },
                   { icon: <CheckCircle size={18} />, label: 'Total Sudah Dibayar', value: formatRupiah(stats.totalBayar), color: 'var(--c-ok)', bg: 'var(--c-ok-soft)' },
                   { icon: <AlertCircle size={18} />, label: 'Total Tunggakan', value: formatRupiah(stats.tunggakan), color: 'var(--c-err)', bg: 'var(--c-err-soft)' },
                 ].map(({ icon, label, value, color, bg }) => (

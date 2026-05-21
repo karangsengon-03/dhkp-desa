@@ -79,7 +79,7 @@ export default function PengaturanPage() {
     return (
       <AppShell>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 'var(--s12) 0', gap: 'var(--s3)' }}>
-          <RefreshCw size={20} className="animate-spin" style={{ color: 'var(--c-navy)' }} />
+          <RefreshCw size={20} className="animate-spin" style={{ color: 'var(--c-navy-icon)' }} />
           <span style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}>Memuat pengaturan...</span>
         </div>
       </AppShell>
@@ -109,7 +109,7 @@ export default function PengaturanPage() {
         {/* Cadangan Data */}
         <div className="card" style={{ padding: 'var(--s5)' }}>
           <div className="section-header">
-            <div style={{ width: 36, height: 36, borderRadius: 'var(--r-md)', background: 'var(--c-navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 'var(--r-md)', background: 'var(--c-navy-icon)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <Download size={18} style={{ color: 'var(--c-inv)' }} />
             </div>
             <div>

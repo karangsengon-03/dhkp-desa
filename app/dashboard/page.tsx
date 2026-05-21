@@ -141,7 +141,7 @@ export default function DashboardPage() {
           {/* 6 stat cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5 mb-6">
             <StatCard icon={<Users size={22} />}
-              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy)"
+              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
               label="Total Objek" value={total} />
             <StatCard icon={<CheckCircle size={22} />}
               iconBg="var(--c-ok-soft)" iconColor="var(--c-ok)"
@@ -150,21 +150,21 @@ export default function DashboardPage() {
               iconBg="var(--c-err-soft)" iconColor="var(--c-err)"
               label="Belum Lunas" value={belumLunas} />
             <StatCard icon={<TrendingUp size={22} />}
-              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy)"
+              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
               label="Persentase" value={`${persen}%`} />
             <StatCard icon={<LayoutGrid size={22} />}
-              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy)"
+              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
               label="Luas Tanah" value={luasTanah.toLocaleString('id-ID')} sub="m²" />
             <StatCard icon={<Building2 size={22} />}
-              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy)"
+              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
               label="Luas Bangunan" value={luasBgn.toLocaleString('id-ID')} sub="m²" />
           </div>
 
           {/* Finance cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
             <FinCard icon={<Banknote size={20} />}
-              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy)"
-              label="Total Pajak Terhutang" value={formatRupiah(totalPajak)} valueColor="var(--c-navy)" />
+              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
+              label="Total Pajak Terhutang" value={formatRupiah(totalPajak)} valueColor="var(--c-navy-icon)" />
             <FinCard icon={<CheckCircle size={20} />}
               iconBg="var(--c-ok-soft)" iconColor="var(--c-ok)"
               label="Total Sudah Dibayar" value={formatRupiah(totalDibayar)} valueColor="var(--c-ok)" />

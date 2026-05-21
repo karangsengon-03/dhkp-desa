@@ -88,9 +88,9 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: Props) {
         style={{
           display: 'flex', alignItems: 'center', gap: 6,
           height: 40, padding: '0 14px',
-          background: open ? 'var(--c-navy)' : 'var(--c-surface)',
+          background: open ? 'var(--c-navy-icon)' : 'var(--c-surface)',
           color: open ? 'var(--c-inv)' : 'var(--c-t2)',
-          border: `1.5px solid ${open ? 'var(--c-navy)' : 'var(--c-border-md)'}`,
+          border: `1.5px solid ${open ? 'var(--c-navy-icon)' : 'var(--c-border-md)'}`,
           borderRadius: 8, fontSize: 14, fontWeight: 600,
           cursor: 'pointer', whiteSpace: 'nowrap',
           transition: 'all 150ms ease',
@@ -129,7 +129,7 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: Props) {
               onClick={onShowAll}
               aria-label="Tampilkan semua kolom"
               style={{
-                fontSize: 'var(--t-xs)', fontWeight: 600, color: 'var(--c-navy)',
+                fontSize: 'var(--t-xs)', fontWeight: 600, color: 'var(--c-navy-icon)',
                 background: 'none', border: 'none', cursor: 'pointer', padding: 0,
               }}
             >
@@ -157,8 +157,8 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: Props) {
                 <div style={{
                   width: 18, height: 18, borderRadius: 4, flexShrink: 0,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: visible.has(col) ? 'var(--c-navy)' : 'transparent',
-                  border: `2px solid ${visible.has(col) ? 'var(--c-navy)' : 'var(--c-border-md)'}`,
+                  background: visible.has(col) ? 'var(--c-navy-icon)' : 'transparent',
+                  border: `2px solid ${visible.has(col) ? 'var(--c-navy-icon)' : 'var(--c-border-md)'}`,
                   transition: 'all 120ms ease',
                 }}>
                   {visible.has(col) && <Check size={11} color="#fff" strokeWidth={3} />}
