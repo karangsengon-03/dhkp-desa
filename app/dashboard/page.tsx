@@ -139,7 +139,7 @@ export default function DashboardPage() {
       ) : (
         <>
           {/* 6 stat cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5 mb-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
             <StatCard icon={<Users size={22} />}
               iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
               label="Total Objek" value={total} />
@@ -161,7 +161,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Finance cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
             <FinCard icon={<Banknote size={20} />}
               iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
               label="Total Pajak Terhutang" value={formatRupiah(totalPajak)} valueColor="var(--c-navy-icon)" />
@@ -174,7 +174,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Progress bar */}
-          <div className="card p-5 mb-3">
+          <div className="card p-5 mb-4">
             <div className="flex items-center justify-between mb-2">
               <span
                 className="font-semibold"

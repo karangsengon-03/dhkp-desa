@@ -231,14 +231,12 @@ export function SeksiImport({ isLocked }: SeksiImportProps) {
   return (
     <>
       <div className="card" style={{ padding: 'var(--s5)' }}>
-        <div className="section-header">
-          <div style={{ width: 36, height: 36, borderRadius: 'var(--r-md)', background: isLocked ? 'var(--c-t4)' : 'var(--c-ok)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Upload size={18} style={{ color: 'var(--c-inv)' }} />
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: 'var(--s4)' }}>
+          <div style={{ width: 48, height: 48, borderRadius: 'var(--r-md)', background: isLocked ? 'var(--c-t4)' : 'var(--c-ok)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginBottom: 'var(--s3)' }}>
+            <Upload size={20} style={{ color: 'var(--c-inv)' }} />
           </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 'var(--t-base)', color: 'var(--c-t1)' }}>Import Data DHKP</div>
-            <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 2 }}>Unggah file Excel untuk batch import data wajib pajak</div>
-          </div>
+          <div style={{ fontWeight: 700, fontSize: 'var(--t-base)', color: 'var(--c-t1)' }}>Import Data DHKP</div>
+          <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 4 }}>Unggah file Excel untuk batch import data wajib pajak</div>
         </div>
 
         {isLocked ? (
@@ -283,8 +281,8 @@ export function SeksiImport({ isLocked }: SeksiImportProps) {
               </div>
             )}
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s4)', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s2)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--s3)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s2)', justifyContent: 'center' }}>
                 <span style={{ fontSize: 'var(--t-sm)', fontWeight: 500, color: 'var(--c-t3)', whiteSpace: 'nowrap' }}>Tahun:</span>
                 <select
                   className="input-field"
@@ -300,7 +298,7 @@ export function SeksiImport({ isLocked }: SeksiImportProps) {
                 className="btn btn-primary"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={importLoading}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)', width: '100%', justifyContent: 'center' }}
               >
                 <Upload size={14} />
                 Pilih File XLSX

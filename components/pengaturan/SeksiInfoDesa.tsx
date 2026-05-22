@@ -48,12 +48,13 @@ export function SeksiInfoDesa({ appInfo, saving, onSaving, onChange }: SeksiInfo
 
   return (
     <div className="card" style={{ padding: 'var(--s5)' }}>
-      <SectionHeader
-        icon={<Building2 size={18} style={{ color: 'var(--c-inv)' }} />}
-        iconBg="var(--c-gold)"
-        title="Informasi Desa"
-        sub="Data yang tampil di header cetak dan rekap"
-      />
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: 'var(--s4)' }}>
+        <div style={{ width: 48, height: 48, borderRadius: 'var(--r-md)', background: 'var(--c-gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginBottom: 'var(--s3)' }}>
+          <Building2 size={20} style={{ color: 'var(--c-inv)' }} />
+        </div>
+        <div style={{ fontWeight: 700, fontSize: 'var(--t-base)', color: 'var(--c-t1)' }}>Informasi Desa</div>
+        <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 4 }}>Data yang tampil di header cetak dan rekap</div>
+      </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 'var(--s4)', marginTop: 'var(--s4)', marginBottom: 'var(--s5)' }}>
         {(([

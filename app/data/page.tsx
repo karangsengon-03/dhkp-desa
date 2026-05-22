@@ -173,8 +173,8 @@ export default function DataPage() {
       <LockBanner lock={lock} />
 
       {/* Badge filter + ColumnToggle dalam satu baris — tidak wrap/pecah di mobile */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
-        <div className="flex flex-wrap gap-2">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'nowrap', gap: 8, marginBottom: 16, overflowX: 'auto' }}>
+        <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
           <FilterBadge
             label="Semua" value={total}
             icon={<Users size={15} />}
@@ -188,13 +188,15 @@ export default function DataPage() {
             active={filterStatus === 'lunas'} onClick={() => handleFilterChange('lunas')}
           />
           <FilterBadge
-            label="Belum Lunas" value={jumlahBelum}
+            label="Belum" value={jumlahBelum}
             icon={<XCircle size={15} />}
             color="var(--c-err)" bg="var(--c-err-soft)"
             active={filterStatus === 'belum'} onClick={() => handleFilterChange('belum')}
           />
         </div>
-        <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
+        <div style={{ flexShrink: 0 }}>
+          <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
+        </div>
       </div>
 
       {/* Search */}
@@ -235,11 +237,8 @@ export default function DataPage() {
 
       {/* Pagination */}
       {!loading && totalPages > 1 && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, gap: 12, flexWrap: 'wrap' }}>
-          <p style={{ color: 'var(--c-t3)', fontSize: 'var(--t-xs)', whiteSpace: 'nowrap' }}>
-            Halaman {safePage} dari {totalPages} &bull; {filtered.length} record
-          </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 16, gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, flexWrap: 'nowrap' }}>
             <PaginBtn onClick={() => setCurrentPage(1)} disabled={safePage === 1} label="«" />
             <PaginBtn onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={safePage === 1} label={<ChevronLeft size={14} />} />
             {Array.from({ length: totalPages }, (_, i) => i + 1)
@@ -264,6 +263,9 @@ export default function DataPage() {
             <PaginBtn onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={safePage === totalPages} label={<ChevronRight size={14} />} />
             <PaginBtn onClick={() => setCurrentPage(totalPages)} disabled={safePage === totalPages} label="»" />
           </div>
+          <p style={{ color: 'var(--c-t3)', fontSize: 'var(--t-xs)', whiteSpace: 'nowrap', textAlign: 'center' }}>
+            Halaman {safePage} dari {totalPages} &bull; {filtered.length} record
+          </p>
         </div>
       )}
 
@@ -303,16 +305,18 @@ function FilterBadge({ label, value, icon, color, bg, active, onClick }: {
   return (
     <button
       onClick={onClick}
-      className="flex items-center gap-2 px-4 rounded-full font-semibold border transition-all"
       style={{
+        display: 'inline-flex', alignItems: 'center', gap: 4,
+        padding: '0 10px', height: 36, borderRadius: 'var(--r-full)',
         background: active ? color : bg,
         color: active ? 'var(--c-inv)' : color,
-        borderColor: color,
-        fontSize: 'var(--t-sm)',
-        height: 44,
+        border: `1.5px solid ${color}`,
+        fontSize: 'var(--t-xs)', fontWeight: 700,
+        cursor: 'pointer', whiteSpace: 'nowrap',
+        transition: 'all 120ms ease', flexShrink: 0,
       }}
     >
-      {icon}{label}: <strong>{value}</strong>
+      {icon}<span>{label}:</span><strong>{value}</strong>
     </button>
   );
 }

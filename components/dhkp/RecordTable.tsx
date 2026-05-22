@@ -98,8 +98,8 @@ export function RecordTable({
             </th>
             {show('nop')              && <th style={thStyle()}>NOP</th>}
             {show('nomorInduk')       && <th style={thStyle()}>No. Induk</th>}
-            {show('namaWajibPajak')   && <th style={{ ...thStyle(), position: 'sticky', left: 48, zIndex: zIndex.raised + 1, minWidth: 140 }}>Nama Wajib Pajak</th>}
-            {show('alamatObjekPajak') && <th style={thStyle()}>Alamat Objek</th>}
+            {show('namaWajibPajak')   && <th style={{ ...thStyle(), position: 'sticky', left: 48, zIndex: zIndex.raised + 1, minWidth: 140, boxShadow: '2px 0 5px rgba(0,0,0,0.15)' }}>Nama Wajib Pajak</th>}
+            {show('alamatObjekPajak') && <th style={{ ...thStyle(), background: 'var(--c-navy)', position: 'relative', zIndex: 'auto' }}>Alamat Objek</th>}
             {show('pajakTerhutang')   && <th style={thStyle(true)}>Pajak Terhutang</th>}
             {show('perubahanPajak')   && <th style={thStyle(true)}>Perubahan</th>}
             {show('statusLunas')      && <th style={thStyle()}><span style={{ display: 'flex', justifyContent: 'center' }}>Lunas</span></th>}

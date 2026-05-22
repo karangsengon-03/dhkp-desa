@@ -20,7 +20,7 @@ export default function ExportImportPage() {
     <AppShell>
       <LockBanner lock={lock} />
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s5)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s4)', maxWidth: 560, margin: '0 auto' }}>
         <SeksiExport />
         <SeksiImport isLocked={lock.isLocked} />
       </div>

@@ -90,7 +90,7 @@ export default function PengaturanPage() {
     <AppShell>
       <LockBanner lock={lock} />
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s5)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s4)', maxWidth: 560, margin: '0 auto' }}>
 
         {/* Akun & Keamanan */}
         <SeksiAkun
@@ -108,28 +108,26 @@ export default function PengaturanPage() {
 
         {/* Cadangan Data */}
         <div className="card" style={{ padding: 'var(--s5)' }}>
-          <div className="section-header">
-            <div style={{ width: 36, height: 36, borderRadius: 'var(--r-md)', background: 'var(--c-navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Download size={18} style={{ color: 'var(--c-inv)' }} />
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: 'var(--s4)' }}>
+            <div style={{ width: 48, height: 48, borderRadius: 'var(--r-md)', background: 'var(--c-navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginBottom: 'var(--s3)' }}>
+              <Download size={20} style={{ color: 'var(--c-inv)' }} />
             </div>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 'var(--t-base)', color: 'var(--c-t1)' }}>Cadangan Data</div>
-              <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 2 }}>Unduh semua data DHKP ke file Excel (.xlsx)</div>
-            </div>
+            <div style={{ fontWeight: 700, fontSize: 'var(--t-base)', color: 'var(--c-t1)' }}>Cadangan Data</div>
+            <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 4 }}>Unduh semua data DHKP ke file Excel (.xlsx)</div>
           </div>
 
-          <div style={{ padding: 'var(--s4)', borderRadius: 'var(--r-md)', background: 'var(--c-bg)', border: '1px solid var(--c-border)', marginBottom: 'var(--s4)' }}>
+          <div style={{ padding: 'var(--s4)', borderRadius: 'var(--r-md)', background: 'var(--c-bg)', border: '1px solid var(--c-border)', marginBottom: 'var(--s4)', textAlign: 'center' }}>
             <div style={{ fontWeight: 600, fontSize: 'var(--t-sm)', color: 'var(--c-t1)', marginBottom: 4 }}>Cadangan Semua Tahun</div>
             <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginBottom: 'var(--s3)' }}>
               Mengunduh data {BACKUP_YEARS.join(', ')} dalam satu file Excel. Setiap tahun menjadi satu sheet.
             </div>
             <button
-              className="btn btn-secondary btn-sm"
+              className="btn btn-secondary"
               onClick={handleBackupAll}
               disabled={backupLoading}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-xs)' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)', width: '100%', justifyContent: 'center' }}
             >
-              <Download size={13} />
+              <Download size={14} />
               {backupLoading ? 'Memproses...' : 'Unduh Cadangan Semua Tahun'}
             </button>
           </div>
@@ -137,14 +135,12 @@ export default function PengaturanPage() {
 
         {/* Info Aplikasi */}
         <div className="card" style={{ padding: 'var(--s5)' }}>
-          <div className="section-header">
-            <div style={{ width: 36, height: 36, borderRadius: 'var(--r-md)', background: 'var(--c-t3)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Info size={18} style={{ color: 'var(--c-inv)' }} />
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: 'var(--s4)' }}>
+            <div style={{ width: 48, height: 48, borderRadius: 'var(--r-md)', background: 'var(--c-t3)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginBottom: 'var(--s3)' }}>
+              <Info size={20} style={{ color: 'var(--c-inv)' }} />
             </div>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 'var(--t-base)', color: 'var(--c-t1)' }}>Informasi Aplikasi</div>
-              <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 2 }}>Versi dan detail teknis</div>
-            </div>
+            <div style={{ fontWeight: 700, fontSize: 'var(--t-base)', color: 'var(--c-t1)' }}>Informasi Aplikasi</div>
+            <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 4 }}>Versi dan detail teknis</div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 'var(--s4)' }}>

@@ -401,6 +401,16 @@ body {
 .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
 /* ═══════════════════════════════════════════════════════
+   SECTION HEADER (Export, Import, Pengaturan cards)
+═══════════════════════════════════════════════════════ */
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+
+/* ═══════════════════════════════════════════════════════
    LOCK BANNER
 ═══════════════════════════════════════════════════════ */
 .lock-banner {

@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { loginWithEmail, getSavedCredentials, saveCredentials } from '@/lib/auth';
+import { loginWithEmail, getSavedCredentials, saveCredentials, logout } from '@/lib/auth';
 import { useToast } from '@/components/ui/Toast';
 import { ROUTES } from '@/lib/routes';
 
@@ -20,18 +20,28 @@ export default function LoginPage() {
   const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // Redirect jika sudah login (setelah berhasil login di tab ini)
-  useEffect(() => {
-    if (!loading && user) router.replace(ROUTES.dashboard);
-  }, [user, loading, router]);
+  // Track apakah ini sesi baru (baru buka browser/tab) — user harus login ulang secara eksplisit
+  const isNewSessionRef = useRef(true);
 
-  // Pre-fill dari localStorage
+  // Pre-fill dari localStorage — tapi TIDAK auto-login
   useEffect(() => {
     const saved = getSavedCredentials();
     if (saved?.email) setEmail(saved.email);
     if (saved?.password) setPassword(saved.password);
     if (saved?.email) setRemember(true);
   }, []);
+
+  // Jika Firebase restore sesi dari localStorage (user sudah login sebelumnya),
+  // PAKSA logout dulu agar user harus klik Masuk sendiri.
+  // Ini mencegah auto-bypass halaman login.
+  useEffect(() => {
+    if (loading) return;
+    if (user && isNewSessionRef.current) {
+      isNewSessionRef.current = false;
+      // Logout silent di background — tidak show toast, form tetap pre-filled
+      logout().catch(() => {});
+    }
+  }, [user, loading]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -47,8 +57,6 @@ export default function LoginPage() {
         saveCredentials(email, password, email.split('@')[0]);
       }
       showToast('Berhasil masuk ke sistem', 'success');
-      // Redirect langsung — tidak menunggu onAuthStateChanged
-      // karena cookie sudah di-set dan user sudah authenticated
       router.replace(ROUTES.dashboard);
     } catch {
       showToast('Email atau kata sandi salah', 'danger');

@@ -22,16 +22,16 @@ interface SectionCardProps {
 function SectionCard({ icon, iconBg, title, sub, children }: SectionCardProps) {
   return (
     <div className="card" style={{ padding: 'var(--s5)' }}>
-      <div className="section-header">
-        <div style={{ width: 36, height: 36, borderRadius: 'var(--r-md)', background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: 'var(--s4)' }}>
+        <div style={{ width: 48, height: 48, borderRadius: 'var(--r-md)', background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginBottom: 'var(--s3)' }}>
           {icon}
         </div>
-        <div>
-          <div style={{ fontWeight: 700, fontSize: 'var(--t-base)', color: 'var(--c-t1)' }}>{title}</div>
-          <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 2 }}>{sub}</div>
-        </div>
+        <div style={{ fontWeight: 700, fontSize: 'var(--t-base)', color: 'var(--c-t1)' }}>{title}</div>
+        <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 4 }}>{sub}</div>
       </div>
-      {children}
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--s3)' }}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -107,38 +107,36 @@ export function SeksiExport() {
     <>
       {/* Export Data DHKP */}
       <SectionCard
-        icon={<FileSpreadsheet size={18} style={{ color: 'var(--c-inv)' }} />}
+        icon={<FileSpreadsheet size={20} style={{ color: 'var(--c-inv)' }} />}
         iconBg="var(--c-navy)"
         title="Export Data DHKP"
         sub="Unduh semua data wajib pajak ke file Excel (.xlsx)"
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s4)', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s2)' }}>
-            <span style={{ fontSize: 'var(--t-sm)', fontWeight: 500, color: 'var(--c-t3)', whiteSpace: 'nowrap' }}>Tahun:</span>
-            <select
-              className="input-field"
-              value={tahunExport}
-              onChange={(e) => setTahunExport(Number(e.target.value))}
-              style={{ width: 110 }}
-            >
-              {TAHUN_LIST.map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
-          </div>
-          <button
-            className="btn btn-primary"
-            onClick={handleExportData}
-            disabled={exportLoading}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)' }}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s2)', justifyContent: 'center' }}>
+          <span style={{ fontSize: 'var(--t-sm)', fontWeight: 500, color: 'var(--c-t3)', whiteSpace: 'nowrap' }}>Tahun:</span>
+          <select
+            className="input-field"
+            value={tahunExport}
+            onChange={(e) => setTahunExport(Number(e.target.value))}
+            style={{ width: 110 }}
           >
-            <Download size={14} />
-            {exportLoading ? 'Mengexport...' : `Export DHKP ${tahunExport}`}
-          </button>
+            {TAHUN_LIST.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
         </div>
+        <button
+          className="btn btn-primary"
+          onClick={handleExportData}
+          disabled={exportLoading}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)', width: '100%', justifyContent: 'center' }}
+        >
+          <Download size={14} />
+          {exportLoading ? 'Mengexport...' : `Export DHKP ${tahunExport}`}
+        </button>
       </SectionCard>
 
       {/* Export Riwayat */}
       <SectionCard
-        icon={<History size={18} style={{ color: 'var(--c-inv)' }} />}
+        icon={<History size={20} style={{ color: 'var(--c-inv)' }} />}
         iconBg="var(--c-gold)"
         title="Export Riwayat Perubahan"
         sub="Unduh seluruh log perubahan data ke file Excel (.xlsx)"
@@ -147,7 +145,7 @@ export function SeksiExport() {
           className="btn btn-secondary"
           onClick={handleExportChangelog}
           disabled={exportChangelogLoading}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)' }}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)', width: '100%', justifyContent: 'center' }}
         >
           <Download size={14} />
           {exportChangelogLoading ? 'Mengexport...' : 'Export Riwayat Perubahan'}
