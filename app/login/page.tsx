@@ -1,13 +1,16 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { loginWithEmail, getSavedCredentials, saveCredentials, logout } from '@/lib/auth';
+import { loginWithEmail, getSavedCredentials, saveCredentials } from '@/lib/auth';
 import { useToast } from '@/components/ui/Toast';
 import { ROUTES } from '@/lib/routes';
+
+// Flag session: hanya true setelah user klik Masuk di tab ini
+const SESSION_KEY = 'dhkp_session_auth';
 
 export default function LoginPage() {
   const { user, loading } = useAuth();
@@ -20,28 +23,22 @@ export default function LoginPage() {
   const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // Track apakah ini sesi baru (baru buka browser/tab) — user harus login ulang secara eksplisit
-  const isNewSessionRef = useRef(true);
-
   // Pre-fill dari localStorage — tapi TIDAK auto-login
   useEffect(() => {
     const saved = getSavedCredentials();
-    if (saved?.email) setEmail(saved.email);
+    if (saved?.email)    setEmail(saved.email);
     if (saved?.password) setPassword(saved.password);
-    if (saved?.email) setRemember(true);
+    if (saved?.email)    setRemember(true);
   }, []);
 
-  // Jika Firebase restore sesi dari localStorage (user sudah login sebelumnya),
-  // PAKSA logout dulu agar user harus klik Masuk sendiri.
-  // Ini mencegah auto-bypass halaman login.
+  // Auto-redirect HANYA jika user sudah klik Masuk di tab ini
+  // (sessionStorage hilang saat tab/browser ditutup — persis sesi baru)
   useEffect(() => {
     if (loading) return;
-    if (user && isNewSessionRef.current) {
-      isNewSessionRef.current = false;
-      // Logout silent di background — tidak show toast, form tetap pre-filled
-      logout().catch(() => {});
+    if (user && sessionStorage.getItem(SESSION_KEY) === '1') {
+      router.replace(ROUTES.dashboard);
     }
-  }, [user, loading]);
+  }, [user, loading, router]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -52,10 +49,9 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await loginWithEmail(email, password);
-      // Simpan kredensial jika centang "ingat"
-      if (remember) {
-        saveCredentials(email, password, email.split('@')[0]);
-      }
+      if (remember) saveCredentials(email, password, email.split('@')[0]);
+      // Set flag: user sudah login secara eksplisit di tab ini
+      sessionStorage.setItem(SESSION_KEY, '1');
       showToast('Berhasil masuk ke sistem', 'success');
       router.replace(ROUTES.dashboard);
     } catch {

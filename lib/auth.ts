@@ -57,6 +57,10 @@ export async function loginWithEmail(email: string, password: string) {
 export async function logout() {
   // Clear cookie httpOnly via API route — bukan document.cookie
   await clearSessionCookie();
+  // Hapus session flag — sehingga saat buka apps berikutnya harus klik Masuk
+  if (typeof sessionStorage !== 'undefined') {
+    sessionStorage.removeItem('dhkp_session_auth');
+  }
   // Sengaja TIDAK hapus dhkp_saved_user — email & password tetap tersimpan
   // untuk kemudahan login ulang. Apps ini hanya diakses admin internal desa.
   return signOut(auth);
