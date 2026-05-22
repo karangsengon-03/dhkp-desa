@@ -55,7 +55,7 @@ export function SeksiInfoDesa({ appInfo, saving, onSaving, onChange }: SeksiInfo
         sub="Data yang tampil di header cetak dan rekap"
       />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 'var(--s4)', marginBottom: 'var(--s5)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 'var(--s4)', marginTop: 'var(--s4)', marginBottom: 'var(--s5)' }}>
         {(([
           ['propinsi', 'Provinsi', 'Contoh: Jawa Timur'],
           ['kotaKab', 'Kota / Kabupaten', 'Contoh: Kabupaten Bondowoso'],

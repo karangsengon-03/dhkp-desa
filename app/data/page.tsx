@@ -324,15 +324,19 @@ function PaginBtn({ onClick, disabled, active, label }: {
     <button
       onClick={onClick}
       disabled={disabled}
-      // [FIX #3] touch target — min 44px (exception pagination kompak)
-      className="rounded flex items-center justify-center font-semibold transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
       style={{
-        minWidth: 44,
-        height: 44,
+        minWidth: 36, height: 36,
+        padding: '0 8px',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
         background: active ? 'var(--c-navy)' : 'var(--c-surface-2)',
-        color: active ? 'var(--c-inv)' : 'var(--c-t1)',
+        color: active ? 'var(--c-inv)' : disabled ? 'var(--c-t4)' : 'var(--c-t1)',
         border: `1px solid ${active ? 'var(--c-navy)' : 'var(--c-border)'}`,
-        fontSize: 'var(--t-xs)',
+        borderRadius: 6,
+        fontSize: 13, fontWeight: 600,
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        opacity: disabled ? 0.45 : 1,
+        flexShrink: 0,
+        transition: 'all 120ms',
       }}
     >
       {label}

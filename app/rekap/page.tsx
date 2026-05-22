@@ -86,8 +86,9 @@ export default function RekapPage() {
         <>
           <LockBanner lock={lock} />
 
-          <div className="no-print flex items-center justify-between gap-4 mb-5 flex-wrap">
-            <div>
+          <div className="no-print mb-5">
+            {/* Title row */}
+            <div style={{ marginBottom: 12 }}>
               <h1 className="font-bold" style={{ fontSize: 'var(--t-xl)', color: 'var(--c-t1)' }}>
                 Rekap Lunas
               </h1>
@@ -95,20 +96,22 @@ export default function RekapPage() {
                 Statistik pembayaran PBB per tahun
               </p>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span style={{ fontSize: 'var(--t-sm)', color: 'var(--c-t3)', fontWeight: 500 }}>Tahun:</span>
+            {/* Toolbar — tahun + tombol dalam satu baris, tidak wrap */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', overflowX: 'auto' }}>
+              <span style={{ fontSize: 'var(--t-sm)', color: 'var(--c-t3)', fontWeight: 500, flexShrink: 0 }}>Tahun:</span>
               <select
                 className="input-field"
-                style={{ width: 110 }}
+                style={{ width: 90, flexShrink: 0 }}
                 value={tahun}
                 onChange={(e) => setTahun(Number(e.target.value))}
               >
                 {YEAR_OPTIONS.map((y) => <option key={y} value={y}>{y}</option>)}
               </select>
-              {loading && <RefreshCw size={16} className="animate-spin" style={{ color: 'var(--c-navy-icon)' }} />}
+              {loading && <RefreshCw size={16} className="animate-spin" style={{ color: 'var(--c-navy-icon)', flexShrink: 0 }} />}
+              <div style={{ flex: 1 }} />
               <button
                 className="btn btn-secondary"
-                style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, flexShrink: 0, whiteSpace: 'nowrap' }}
                 onClick={() => setPrintMode('rekap')}
                 disabled={loading || records.length === 0}
               >
@@ -116,11 +119,11 @@ export default function RekapPage() {
               </button>
               <button
                 className="btn btn-primary"
-                style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, flexShrink: 0, whiteSpace: 'nowrap' }}
                 onClick={() => setPrintMode('dhkp')}
                 disabled={loading || records.length === 0}
               >
-                <FileText size={14} /> Cetak Data DHKP
+                <FileText size={14} /> Cetak DHKP
               </button>
             </div>
           </div>

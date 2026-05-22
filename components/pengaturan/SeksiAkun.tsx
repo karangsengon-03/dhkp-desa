@@ -38,7 +38,7 @@ export function SeksiAkun({ userEmail, userDisplayName }: SeksiAkunProps) {
         sub="Informasi akun yang sedang login"
       />
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s4)', padding: 'var(--s4)', borderRadius: 'var(--r-md)', background: 'var(--c-bg)', border: '1px solid var(--c-border)', marginBottom: 'var(--s3)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s4)', padding: 'var(--s4)', borderRadius: 'var(--r-md)', background: 'var(--c-bg)', border: '1px solid var(--c-border)', marginTop: 'var(--s4)', marginBottom: 'var(--s3)' }}>
         <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--c-navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--c-inv)', fontWeight: 700, fontSize: 'var(--t-base)', flexShrink: 0 }}>
           {(userDisplayName || userEmail || 'U').charAt(0).toUpperCase()}
         </div>

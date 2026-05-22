@@ -9,7 +9,7 @@ export type ColKey =
   | 'pajakTerhutang' | 'perubahanPajak' | 'statusLunas' | 'tanggalBayar'
   | 'luasTanah' | 'luasBangunan' | 'dikelolaOleh';
 
-export const COL_LABELS: Record<ColKey, string> = {
+const COL_LABELS: Record<ColKey, string> = {
   nop:              'NOP',
   nomorInduk:       'No. Induk',
   namaWajibPajak:   'Nama Wajib Pajak',
@@ -33,14 +33,14 @@ export function useVisibleCols() {
       const saved = localStorage.getItem(LS_KEY);
       if (saved) return new Set(JSON.parse(saved) as ColKey[]);
     } catch { /* ignore */ }
-    return new Set(ALL_COLS); // default: semua tampil
+    return new Set(ALL_COLS);
   });
 
   function toggle(col: ColKey) {
     setVisible(prev => {
       const next = new Set(prev);
       if (next.has(col)) {
-        if (next.size <= 2) return prev; // minimal 2 kolom selalu tampil
+        if (next.size <= 2) return prev;
         next.delete(col);
       } else {
         next.add(col);
@@ -51,41 +51,60 @@ export function useVisibleCols() {
   }
 
   function showAll() {
-    const full = new Set(ALL_COLS);
-    setVisible(full);
-    localStorage.setItem(LS_KEY, JSON.stringify([...full]));
+    setVisible(new Set(ALL_COLS));
+    localStorage.removeItem(LS_KEY);
   }
 
   return { visible, toggle, showAll };
 }
 
-interface Props {
+interface ColumnToggleProps {
   visible: Set<ColKey>;
   onToggle: (col: ColKey) => void;
   onShowAll: () => void;
 }
 
-export function ColumnToggle({ visible, onToggle, onShowAll }: Props) {
+export function ColumnToggle({ visible, onToggle, onShowAll }: ColumnToggleProps) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const btnRef   = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelPos, setPanelPos] = useState<React.CSSProperties>({});
 
+  // Tutup saat klik di luar tombol dan panel
   useEffect(() => {
     function handler(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!btnRef.current?.contains(t) && !panelRef.current?.contains(t)) {
+        setOpen(false);
+      }
     }
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  // Hitung posisi fixed saat open agar tidak overflow layar
+  useEffect(() => {
+    if (!open || !btnRef.current) return;
+    const rect   = btnRef.current.getBoundingClientRect();
+    const panelW = 220;
+    const margin = 8;
+    // Align ke kanan tombol; geser ke kiri jika keluar layar
+    let left = rect.right - panelW;
+    if (left < margin) left = margin;
+    if (left + panelW > window.innerWidth - margin) left = window.innerWidth - panelW - margin;
+    setPanelPos({ position: 'fixed', top: rect.bottom + 6, left, width: panelW });
+  }, [open]);
+
   const hiddenCount = ALL_COLS.length - visible.size;
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={btnRef} style={{ position: 'relative', flexShrink: 0 }}>
+      {/* Tombol trigger */}
       <button
         onClick={() => setOpen(v => !v)}
-        aria-label={`Atur kolom tabel — ${hiddenCount > 0 ? hiddenCount + ' kolom disembunyikan' : 'semua kolom tampil'}`}
+        aria-label={`Atur kolom — ${hiddenCount > 0 ? hiddenCount + ' disembunyikan' : 'semua tampil'}`}
         aria-expanded={open}
-        aria-haspopup="true"
+        aria-haspopup="listbox"
         style={{
           display: 'flex', alignItems: 'center', gap: 6,
           height: 40, padding: '0 14px',
@@ -101,25 +120,31 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: Props) {
         Kolom
         {hiddenCount > 0 && (
           <span style={{
-            background: 'var(--c-gold)', color: 'var(--c-gold-text)',
-            fontSize: 'var(--t-xs)', fontWeight: 700,
-            padding: '1px 6px', borderRadius: 99,
-            marginLeft: 2,
+            background: 'var(--c-gold)', color: 'var(--c-navy)',
+            fontSize: 11, fontWeight: 800,
+            padding: '1px 6px', borderRadius: 99, marginLeft: 2,
           }}>
             -{hiddenCount}
           </span>
         )}
       </button>
 
+      {/* Panel dropdown — fixed agar tidak dipotong overflow container */}
       {open && (
-        <div style={{
-          position: 'absolute', top: 'calc(100% + 6px)', right: 0,
-          zIndex: zIndex.popover, width: 220,
-          background: 'var(--c-surface)',
-          border: '1px solid var(--c-border-md)',
-          borderRadius: 10, boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-          overflow: 'hidden',
-        }}>
+        <div
+          ref={panelRef}
+          role="listbox"
+          style={{
+            ...panelPos,
+            zIndex: zIndex.popover,
+            background: 'var(--c-surface)',
+            border: '1px solid var(--c-border-md)',
+            borderRadius: 10,
+            boxShadow: '0 8px 32px rgba(0,0,0,0.20)',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Header panel */}
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             padding: '10px 14px 8px',
@@ -128,47 +153,46 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: Props) {
             <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--c-t1)' }}>Pilih Kolom</span>
             <button
               onClick={onShowAll}
-              aria-label="Tampilkan semua kolom"
-              style={{
-                fontSize: 'var(--t-xs)', fontWeight: 600, color: 'var(--c-navy-icon)',
-                background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-              }}
+              style={{ fontSize: 12, fontWeight: 600, color: 'var(--c-navy-icon)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
             >
               Tampilkan Semua
             </button>
           </div>
-          <div style={{ padding: '6px 0', maxHeight: 320, overflowY: 'auto' }}>
-            {ALL_COLS.map(col => (
-              <button
-                key={col}
-                onClick={() => onToggle(col)}
-                aria-label={`${visible.has(col) ? 'Sembunyikan' : 'Tampilkan'} kolom ${COL_LABELS[col]}`}
-                aria-pressed={visible.has(col)}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 10,
-                  width: '100%', padding: '9px 14px',
-                  background: 'transparent', border: 'none',
-                  cursor: 'pointer', textAlign: 'left',
-                  fontSize: 14, color: 'var(--c-t2)',
-                  transition: 'background 100ms ease',
-                }}
-                onMouseOver={e => (e.currentTarget.style.background = 'var(--c-navy-soft)')}
-                onMouseOut={e => (e.currentTarget.style.background = 'transparent')}
-              >
-                <div style={{
-                  width: 18, height: 18, borderRadius: 4, flexShrink: 0,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: visible.has(col) ? 'var(--c-navy-soft)' : 'transparent',
-                  border: `2px solid ${visible.has(col) ? 'var(--c-navy-icon)' : 'var(--c-border-md)'}`,
-                  transition: 'all 120ms ease',
-                }}>
-                  {visible.has(col) && <Check size={11} color="#fff" strokeWidth={3} />}
-                </div>
-                <span style={{ fontWeight: visible.has(col) ? 600 : 400 }}>
-                  {COL_LABELS[col]}
-                </span>
-              </button>
-            ))}
+
+          {/* Daftar kolom */}
+          <div style={{ maxHeight: 300, overflowY: 'auto' }}>
+            {ALL_COLS.map((col) => {
+              const on = visible.has(col);
+              return (
+                <button
+                  key={col}
+                  onClick={() => onToggle(col)}
+                  role="option"
+                  aria-selected={on}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 10,
+                    width: '100%', padding: '9px 14px',
+                    background: on ? 'var(--c-navy-soft)' : 'transparent',
+                    border: 'none', borderBottom: '1px solid var(--c-border)',
+                    cursor: 'pointer', textAlign: 'left',
+                    transition: 'background 100ms',
+                  }}
+                >
+                  <div style={{
+                    width: 18, height: 18, borderRadius: 4, flexShrink: 0,
+                    border: `2px solid ${on ? 'var(--c-navy-icon)' : 'var(--c-border-md)'}`,
+                    background: on ? 'var(--c-navy-icon)' : 'transparent',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    transition: 'all 100ms',
+                  }}>
+                    {on && <Check size={11} color="white" strokeWidth={3} />}
+                  </div>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--c-t2)' }}>
+                    {COL_LABELS[col]}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

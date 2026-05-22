@@ -98,7 +98,7 @@ export function RecordTable({
             </th>
             {show('nop')              && <th style={thStyle()}>NOP</th>}
             {show('nomorInduk')       && <th style={thStyle()}>No. Induk</th>}
-            {show('namaWajibPajak')   && <th style={thStyle()}>Nama Wajib Pajak</th>}
+            {show('namaWajibPajak')   && <th style={{ ...thStyle(), position: 'sticky', left: 48, zIndex: zIndex.raised + 1, minWidth: 140 }}>Nama Wajib Pajak</th>}
             {show('alamatObjekPajak') && <th style={thStyle()}>Alamat Objek</th>}
             {show('pajakTerhutang')   && <th style={thStyle(true)}>Pajak Terhutang</th>}
             {show('perubahanPajak')   && <th style={thStyle(true)}>Perubahan</th>}
@@ -159,7 +159,7 @@ export function RecordTable({
 
                 {/* Nama */}
                 {show('namaWajibPajak') && (
-                  <td style={{ padding: '0 12px', height: 52, whiteSpace: 'nowrap', minWidth: 180 }}>
+                  <td style={{ padding: '0 12px', height: 52, minWidth: 140, whiteSpace: 'nowrap', position: 'sticky', left: 48, background: rowBg, zIndex: 1, boxShadow: '2px 0 5px rgba(0,0,0,0.08)' }}>
                     <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--c-t1)' }}>{record.namaWajibPajak}</span>
                   </td>
                 )}
