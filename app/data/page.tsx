@@ -172,31 +172,31 @@ export default function DataPage() {
       {/* Lock Banner */}
       <LockBanner lock={lock} />
 
-      {/* Badge filter + ColumnToggle dalam satu baris — tidak wrap/pecah di mobile */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'nowrap', gap: 8, marginBottom: 16, overflowX: 'auto' }}>
-        <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-          <FilterBadge
-            label="Semua" value={total}
-            icon={<Users size={15} />}
-            color="var(--c-navy)" bg="var(--c-navy-soft)"
-            active={filterStatus === 'semua'} onClick={() => handleFilterChange('semua')}
-          />
-          <FilterBadge
-            label="Lunas" value={jumlahLunas}
-            icon={<CheckCircle size={15} />}
-            color="var(--c-ok)" bg="var(--c-ok-soft)"
-            active={filterStatus === 'lunas'} onClick={() => handleFilterChange('lunas')}
-          />
-          <FilterBadge
-            label="Belum" value={jumlahBelum}
-            icon={<XCircle size={15} />}
-            color="var(--c-err)" bg="var(--c-err-soft)"
-            active={filterStatus === 'belum'} onClick={() => handleFilterChange('belum')}
-          />
-        </div>
-        <div style={{ flexShrink: 0 }}>
-          <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
-        </div>
+      {/* Baris 1: Badge Semua + ColumnToggle */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+        <FilterBadge
+          label="Semua" value={total}
+          icon={<Users size={15} />}
+          color="var(--c-navy)" bg="var(--c-navy-soft)"
+          active={filterStatus === 'semua'} onClick={() => handleFilterChange('semua')}
+        />
+        <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
+      </div>
+
+      {/* Baris 2: Badge Lunas + Belum Lunas */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+        <FilterBadge
+          label="Lunas" value={jumlahLunas}
+          icon={<CheckCircle size={15} />}
+          color="var(--c-ok)" bg="var(--c-ok-soft)"
+          active={filterStatus === 'lunas'} onClick={() => handleFilterChange('lunas')}
+        />
+        <FilterBadge
+          label="Belum Lunas" value={jumlahBelum}
+          icon={<XCircle size={15} />}
+          color="var(--c-err)" bg="var(--c-err-soft)"
+          active={filterStatus === 'belum'} onClick={() => handleFilterChange('belum')}
+        />
       </div>
 
       {/* Search */}

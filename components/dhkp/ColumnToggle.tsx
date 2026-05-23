@@ -66,15 +66,12 @@ interface ColumnToggleProps {
 
 export function ColumnToggle({ visible, onToggle, onShowAll }: ColumnToggleProps) {
   const [open, setOpen] = useState(false);
-  const btnRef   = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [panelPos, setPanelPos] = useState<React.CSSProperties>({});
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  // Tutup saat klik di luar tombol dan panel
+  // Tutup saat klik di luar container
   useEffect(() => {
     function handler(e: MouseEvent) {
-      const t = e.target as Node;
-      if (!btnRef.current?.contains(t) && !panelRef.current?.contains(t)) {
+      if (!containerRef.current?.contains(e.target as Node)) {
         setOpen(false);
       }
     }
@@ -82,23 +79,11 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: ColumnToggleProps
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  // Hitung posisi fixed saat open agar tidak overflow layar
-  useEffect(() => {
-    if (!open || !btnRef.current) return;
-    const rect   = btnRef.current.getBoundingClientRect();
-    const panelW = 220;
-    const margin = 8;
-    // Align ke kanan tombol; geser ke kiri jika keluar layar
-    let left = rect.right - panelW;
-    if (left < margin) left = margin;
-    if (left + panelW > window.innerWidth - margin) left = window.innerWidth - panelW - margin;
-    setPanelPos({ position: 'fixed', top: rect.bottom + 6, left, width: panelW });
-  }, [open]);
-
   const hiddenCount = ALL_COLS.length - visible.size;
 
   return (
-    <div ref={btnRef} style={{ position: 'relative', flexShrink: 0 }}>
+    /* Container relative — dropdown absolute di dalamnya, stabil tidak pindah */
+    <div ref={containerRef} style={{ position: 'relative', flexShrink: 0 }}>
       {/* Tombol trigger */}
       <button
         onClick={() => setOpen(v => !v)}
@@ -129,13 +114,15 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: ColumnToggleProps
         )}
       </button>
 
-      {/* Panel dropdown — fixed agar tidak dipotong overflow container */}
+      {/* Panel dropdown — absolute, right-aligned, TIDAK bergeser saat scroll */}
       {open && (
         <div
-          ref={panelRef}
           role="listbox"
           style={{
-            ...panelPos,
+            position: 'absolute',
+            top: 'calc(100% + 6px)',
+            right: 0,
+            width: 220,
             zIndex: zIndex.popover,
             background: 'var(--c-surface)',
             border: '1px solid var(--c-border-md)',

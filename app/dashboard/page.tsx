@@ -137,9 +137,12 @@ export default function DashboardPage() {
           </div>
         </>
       ) : (
-        <>
+        /* Semua section dalam satu flex-col gap-4 — jarak identik 16px di antara setiap elemen */
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+
           {/* 6 stat cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}
+            className="sm:grid-cols-3 lg:grid-cols-6">
             <StatCard icon={<Users size={22} />}
               iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
               label="Total Objek" value={total} />
@@ -161,7 +164,8 @@ export default function DashboardPage() {
           </div>
 
           {/* Finance cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 16 }}
+            className="sm:grid-cols-3">
             <FinCard icon={<Banknote size={20} />}
               iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
               label="Total Pajak Terhutang" value={formatRupiah(totalPajak)} valueColor="var(--c-navy-icon)" />
@@ -174,7 +178,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Progress bar */}
-          <div className="card p-5 mb-4">
+          <div className="card p-5">
             <div className="flex items-center justify-between mb-2">
               <span
                 className="font-semibold"
@@ -243,7 +247,8 @@ export default function DashboardPage() {
               </span>
             </div>
           </div>
-        </>
+
+        </div>
       )}
     </AppShell>
   );

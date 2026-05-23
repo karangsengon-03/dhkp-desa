@@ -98,8 +98,8 @@ export function RecordTable({
             </th>
             {show('nop')              && <th style={thStyle()}>NOP</th>}
             {show('nomorInduk')       && <th style={thStyle()}>No. Induk</th>}
-            {show('namaWajibPajak')   && <th style={{ ...thStyle(), position: 'sticky', left: 48, zIndex: zIndex.raised + 1, minWidth: 140, boxShadow: '2px 0 5px rgba(0,0,0,0.15)' }}>Nama Wajib Pajak</th>}
-            {show('alamatObjekPajak') && <th style={{ ...thStyle(), background: 'var(--c-navy)', position: 'relative', zIndex: 'auto' }}>Alamat Objek</th>}
+            {show('namaWajibPajak')   && <th style={{ ...thStyle(), position: 'sticky', left: 48, zIndex: zIndex.raised + 1, minWidth: 140, background: 'var(--c-navy)', boxShadow: '3px 0 6px rgba(0,0,0,0.25)' }}>Nama Wajib Pajak</th>}
+            {show('alamatObjekPajak') && <th style={{ ...thStyle(), background: 'var(--c-navy)', position: 'relative', zIndex: 1 }}>Alamat Objek</th>}
             {show('pajakTerhutang')   && <th style={thStyle(true)}>Pajak Terhutang</th>}
             {show('perubahanPajak')   && <th style={thStyle(true)}>Perubahan</th>}
             {show('statusLunas')      && <th style={thStyle()}><span style={{ display: 'flex', justifyContent: 'center' }}>Lunas</span></th>}
@@ -107,13 +107,12 @@ export function RecordTable({
             {show('luasTanah')        && <th style={thStyle(true)}>Luas Tanah</th>}
             {show('luasBangunan')     && <th style={thStyle(true)}>Luas Bgn</th>}
             {show('dikelolaOleh')     && <th style={thStyle()}>Dikelola</th>}
-            {/* AKSI — selalu tampil */}
+            {/* AKSI — selalu tampil, TIDAK freeze/sticky */}
             <th style={{
               background: 'var(--c-navy)', color: 'var(--c-inv)',
               fontSize: 'var(--t-xs)', fontWeight: 700, textTransform: 'uppercase',
               letterSpacing: '0.05em', height: 44, padding: '0 16px 0 12px',
               textAlign: 'center', whiteSpace: 'nowrap',
-              position: 'sticky', right: 0, zIndex: zIndex.raised,
             }}>
               Aksi
             </th>
@@ -224,11 +223,9 @@ export function RecordTable({
                   </td>
                 )}
 
-                {/* Aksi */}
+                {/* Aksi — TIDAK sticky, ada di belakang setelah scroll */}
                 <td style={{
                   padding: '0 12px 0 8px', height: 52,
-                  position: 'sticky', right: 0,
-                  background: isLunas ? 'var(--c-ok-soft)' : rowBg,
                   borderLeft: '1px solid var(--c-border)',
                   minWidth: 116,
                 }}>

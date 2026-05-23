@@ -19,7 +19,7 @@ const BACKUP_YEARS = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'center', textAlign: 'center' }}>
       <span style={{ fontSize: 'var(--t-xs)', fontWeight: 500, color: 'var(--c-t3)' }}>{label}</span>
       <span style={{ fontSize: 'var(--t-sm)', fontWeight: 600, color: 'var(--c-t1)' }}>{value}</span>
     </div>

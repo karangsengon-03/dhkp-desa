@@ -127,12 +127,12 @@ export function SeksiInfoDesa({ appInfo, saving, onSaving, onChange }: SeksiInfo
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
         <button
           className="btn btn-primary"
           onClick={handleSave}
           disabled={saving}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)' }}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)', width: '100%', justifyContent: 'center' }}
         >
           <Save size={14} />
           {saving ? 'Menyimpan...' : 'Simpan Pengaturan'}

@@ -86,7 +86,7 @@ export default function RekapPage() {
         <>
           <LockBanner lock={lock} />
 
-            <div className="no-print mb-5">
+            <div className="no-print" style={{ marginBottom: 16 }}>
             {/* Title row */}
             <div style={{ marginBottom: 16 }}>
               <h1 className="font-bold" style={{ fontSize: 'var(--t-xl)', color: 'var(--c-t1)' }}>
@@ -142,9 +142,11 @@ export default function RekapPage() {
               </p>
             </div>
           ) : (
-            <>
-              {/* Stat Cards */}
-              <div className="grid gap-4 mb-4" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+            /* Semua section dibungkus flex-col gap-4 — SATU sumber kebenaran untuk jarak */
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+              {/* Stat Cards — 2 kolom */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
                 {[
                   { icon: <Users size={20} />, label: 'Total Wajib Pajak', value: stats.total, sub: `Tahun ${tahun}`, color: 'var(--c-navy-icon)', bg: 'var(--c-navy-soft)' },
                   { icon: <CheckCircle size={20} />, label: 'Sudah Lunas', value: stats.lunas, sub: `${stats.persen}% dari total`, color: 'var(--c-ok)', bg: 'var(--c-ok-soft)' },
@@ -161,7 +163,7 @@ export default function RekapPage() {
               </div>
 
               {/* Progress Bar */}
-              <div className="card mb-4" style={{ padding: 'var(--s4)' }}>
+              <div className="card" style={{ padding: 'var(--s4)' }}>
                 <div className="flex items-center justify-between mb-2">
                   <span style={{ fontSize: 'var(--t-sm)', fontWeight: 600, color: 'var(--c-t1)' }}>
                     Progress Pelunasan Tahun {tahun}
@@ -177,25 +179,24 @@ export default function RekapPage() {
                 </div>
               </div>
 
-              {/* Finance Cards */}
-              <div className="grid gap-4" style={{ gridTemplateColumns: '1fr' }}>
-                {[
-                  { icon: <Banknote size={18} />, label: 'Total Pajak Terhutang', value: formatRupiah(stats.totalPajak), color: 'var(--c-navy-icon)', bg: 'var(--c-navy-soft)' },
-                  { icon: <CheckCircle size={18} />, label: 'Total Sudah Dibayar', value: formatRupiah(stats.totalBayar), color: 'var(--c-ok)', bg: 'var(--c-ok-soft)' },
-                  { icon: <AlertCircle size={18} />, label: 'Total Tunggakan', value: formatRupiah(stats.tunggakan), color: 'var(--c-err)', bg: 'var(--c-err-soft)' },
-                ].map(({ icon, label, value, color, bg }) => (
-                  <div key={label} className="card flex items-center gap-3" style={{ padding: 'var(--s4)' }}>
-                    <div style={{ width: 40, height: 40, borderRadius: 'var(--r-md)', background: bg, color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      {icon}
-                    </div>
-                    <div className="min-w-0">
-                      <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginBottom: 2 }}>{label}</div>
-                      <div style={{ fontSize: 'var(--t-sm)', fontWeight: 700, color, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
-                    </div>
+              {/* Finance Cards — 3 baris */}
+              {[
+                { icon: <Banknote size={18} />, label: 'Total Pajak Terhutang', value: formatRupiah(stats.totalPajak), color: 'var(--c-navy-icon)', bg: 'var(--c-navy-soft)' },
+                { icon: <CheckCircle size={18} />, label: 'Total Sudah Dibayar', value: formatRupiah(stats.totalBayar), color: 'var(--c-ok)', bg: 'var(--c-ok-soft)' },
+                { icon: <AlertCircle size={18} />, label: 'Total Tunggakan', value: formatRupiah(stats.tunggakan), color: 'var(--c-err)', bg: 'var(--c-err-soft)' },
+              ].map(({ icon, label, value, color, bg }) => (
+                <div key={label} className="card flex items-center gap-3" style={{ padding: 'var(--s4)' }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 'var(--r-md)', background: bg, color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    {icon}
                   </div>
-                ))}
-              </div>
-            </>
+                  <div className="min-w-0">
+                    <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginBottom: 2 }}>{label}</div>
+                    <div style={{ fontSize: 'var(--t-sm)', fontWeight: 700, color, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
+                  </div>
+                </div>
+              ))}
+
+            </div>
           )}
         </>
       )}
