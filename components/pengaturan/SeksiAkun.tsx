@@ -39,9 +39,9 @@ export function SeksiAkun({ userEmail, userDisplayName }: SeksiAkunProps) {
         <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 4 }}>Informasi akun yang sedang login</div>
       </div>
 
-      {/* Info akun */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s4)', padding: 'var(--s4)', borderRadius: 'var(--r-md)', background: 'var(--c-bg)', border: '1px solid var(--c-border)', marginBottom: 'var(--s4)' }}>
-        <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--c-navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--c-inv)', fontWeight: 700, fontSize: 'var(--t-base)', flexShrink: 0 }}>
+      {/* Info akun — center semua: avatar, nama, email */}
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 'var(--s2)', padding: 'var(--s4)', borderRadius: 'var(--r-md)', background: 'var(--c-bg)', border: '1px solid var(--c-border)', marginBottom: 'var(--s4)' }}>
+        <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--c-navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--c-inv)', fontWeight: 700, fontSize: 'var(--t-lg)', flexShrink: 0 }}>
           {(userDisplayName || userEmail || 'U').charAt(0).toUpperCase()}
         </div>
         <div>

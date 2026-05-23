@@ -132,7 +132,7 @@ export default function DataPage() {
   return (
     <AppShell>
       {/* Page header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
           <h1
             className="font-bold"
@@ -172,31 +172,34 @@ export default function DataPage() {
       {/* Lock Banner */}
       <LockBanner lock={lock} />
 
-      {/* Baris 1: Badge Semua + ColumnToggle */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-        <FilterBadge
-          label="Semua" value={total}
-          icon={<Users size={15} />}
-          color="var(--c-navy)" bg="var(--c-navy-soft)"
-          active={filterStatus === 'semua'} onClick={() => handleFilterChange('semua')}
-        />
-        <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
-      </div>
+      {/* Filter 2 baris — wrapper gap-2 agar jarak antar baris sama rata */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
+        {/* Baris 1: Badge Semua (kiri) + Kolom (kanan) — justify space-between */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <FilterBadge
+            label="Semua" value={total}
+            icon={<Users size={15} />}
+            color="var(--c-navy)" bg="var(--c-navy-soft)"
+            active={filterStatus === 'semua'} onClick={() => handleFilterChange('semua')}
+          />
+          <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
+        </div>
 
-      {/* Baris 2: Badge Lunas + Belum Lunas */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-        <FilterBadge
-          label="Lunas" value={jumlahLunas}
-          icon={<CheckCircle size={15} />}
-          color="var(--c-ok)" bg="var(--c-ok-soft)"
-          active={filterStatus === 'lunas'} onClick={() => handleFilterChange('lunas')}
-        />
-        <FilterBadge
-          label="Belum Lunas" value={jumlahBelum}
-          icon={<XCircle size={15} />}
-          color="var(--c-err)" bg="var(--c-err-soft)"
-          active={filterStatus === 'belum'} onClick={() => handleFilterChange('belum')}
-        />
+        {/* Baris 2: Badge Lunas + Belum Lunas (kiri) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <FilterBadge
+            label="Lunas" value={jumlahLunas}
+            icon={<CheckCircle size={15} />}
+            color="var(--c-ok)" bg="var(--c-ok-soft)"
+            active={filterStatus === 'lunas'} onClick={() => handleFilterChange('lunas')}
+          />
+          <FilterBadge
+            label="Belum Lunas" value={jumlahBelum}
+            icon={<XCircle size={15} />}
+            color="var(--c-err)" bg="var(--c-err-soft)"
+            active={filterStatus === 'belum'} onClick={() => handleFilterChange('belum')}
+          />
+        </div>
       </div>
 
       {/* Search */}

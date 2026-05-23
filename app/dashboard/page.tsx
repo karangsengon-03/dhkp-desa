@@ -43,7 +43,7 @@ export default function DashboardPage() {
   return (
     <AppShell>
       {/* Page header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <div>
           <h1
             className="font-bold"
