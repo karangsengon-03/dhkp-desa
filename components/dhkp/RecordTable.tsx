@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Pencil, Trash2, FileX, Eye, EyeOff } from 'lucide-react';
 import { DHKPRecord, GlobalLock } from '@/types';
 import { Toggle } from '@/components/ui/Toggle';
@@ -48,6 +48,15 @@ export function RecordTable({
   totalPajakPage, totalPajakAll, visible,
 }: RecordTableProps) {
   const { showToast } = useToast();
+  const noColRef = useRef<HTMLTableCellElement>(null);
+  const [noColWidth, setNoColWidth] = useState(52); // fallback 52px
+
+  // Ukur lebar kolom NO secara aktual setelah render
+  useEffect(() => {
+    if (noColRef.current) {
+      setNoColWidth(noColRef.current.getBoundingClientRect().width);
+    }
+  }, [visible]); // re-measure jika kolom toggle berubah
   const isLocked = lock.isLocked;
   const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
 
@@ -95,12 +104,12 @@ export function RecordTable({
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead style={{ position: 'sticky', top: 0, zIndex: 20 }}>
           <tr>
-            {/* NO — sticky kiri, selalu bersebelahan langsung dengan Nama WP */}
-            <th style={{ ...thStyle(), position: 'sticky', left: 0, zIndex: 40 }}>
+            {/* NO — sticky kiri, diukur lebarnya untuk menentukan left Nama WP */}
+            <th ref={noColRef} style={{ ...thStyle(), position: 'sticky', left: 0, zIndex: 40 }}>
               <span style={{ display: 'flex', justifyContent: 'center' }}>No</span>
             </th>
-            {/* Nama WP — sticky kiri, langsung di sebelah No, TIDAK ada kolom di antaranya */}
-            {show('namaWajibPajak')   && <th style={{ ...thStyle(), position: 'sticky', left: 48, zIndex: 39, minWidth: 140, boxShadow: '4px 0 8px rgba(0,0,0,0.35)' }}>Nama Wajib Pajak</th>}
+            {/* Nama WP — sticky, left = lebar aktual kolom NO */}
+            {show('namaWajibPajak') && <th style={{ ...thStyle(), position: 'sticky', left: noColWidth, zIndex: 39, minWidth: 140, boxShadow: '4px 0 8px rgba(0,0,0,0.35)' }}>Nama Wajib Pajak</th>}
             {/* Kolom non-sticky — di belakang, tidak pernah di antara sticky columns */}
             {show('nop')              && <th style={thStyle()}>NOP</th>}
             {show('nomorInduk')       && <th style={thStyle()}>No. Induk</th>}
@@ -130,9 +139,9 @@ export function RecordTable({
                   {startIdx + idx + 1}
                 </td>
 
-                {/* Nama — sticky, zIndex 2, boxShadow separator */}
+                {/* Nama — sticky, left = lebar aktual kolom NO, zIndex 2 */}
                 {show('namaWajibPajak') && (
-                  <td style={{ padding: '0 12px', height: 52, minWidth: 140, whiteSpace: 'nowrap', position: 'sticky', left: 48, background: rowBg, zIndex: 2, boxShadow: '3px 0 6px rgba(0,0,0,0.15)' }}>
+                  <td style={{ padding: '0 12px', height: 52, minWidth: 140, whiteSpace: 'nowrap', position: 'sticky', left: noColWidth, background: rowBg, zIndex: 2, boxShadow: '3px 0 6px rgba(0,0,0,0.15)' }}>
                     <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--c-t1)' }}>{record.namaWajibPajak}</span>
                   </td>
                 )}
