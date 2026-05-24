@@ -93,17 +93,17 @@ export function RecordTable({
     <>
     <div className="table-wrapper">
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-        <thead>
+        <thead style={{ position: 'sticky', top: 0, zIndex: 20 }}>
           <tr>
-            {/* NO — sticky kiri, zIndex 30 menimpa semua kolom lain */}
-            <th style={{ ...thStyle(), position: 'sticky', left: 0, zIndex: 30 }}>
+            {/* NO — sticky kiri, selalu bersebelahan langsung dengan Nama WP */}
+            <th style={{ ...thStyle(), position: 'sticky', left: 0, zIndex: 40 }}>
               <span style={{ display: 'flex', justifyContent: 'center' }}>No</span>
             </th>
+            {/* Nama WP — sticky kiri, langsung di sebelah No, TIDAK ada kolom di antaranya */}
+            {show('namaWajibPajak')   && <th style={{ ...thStyle(), position: 'sticky', left: 48, zIndex: 39, minWidth: 140, boxShadow: '4px 0 8px rgba(0,0,0,0.35)' }}>Nama Wajib Pajak</th>}
+            {/* Kolom non-sticky — di belakang, tidak pernah di antara sticky columns */}
             {show('nop')              && <th style={thStyle()}>NOP</th>}
             {show('nomorInduk')       && <th style={thStyle()}>No. Induk</th>}
-            {/* Nama WP — sticky, zIndex 29, boxShadow sebagai visual separator */}
-            {show('namaWajibPajak')   && <th style={{ ...thStyle(), position: 'sticky', left: 48, zIndex: 29, minWidth: 140, boxShadow: '4px 0 8px rgba(0,0,0,0.35)' }}>Nama Wajib Pajak</th>}
-            {/* Semua kolom non-sticky: ikut thStyle() — position:relative, zIndex:0 */}
             {show('alamatObjekPajak') && <th style={thStyle()}>Alamat Objek</th>}
             {show('pajakTerhutang')   && <th style={thStyle(true)}>Pajak Terhutang</th>}
             {show('perubahanPajak')   && <th style={thStyle(true)}>Perubahan</th>}
@@ -112,10 +112,7 @@ export function RecordTable({
             {show('luasTanah')        && <th style={thStyle(true)}>Luas Tanah</th>}
             {show('luasBangunan')     && <th style={thStyle(true)}>Luas Bgn</th>}
             {show('dikelolaOleh')     && <th style={thStyle()}>Dikelola</th>}
-            {/* AKSI — tidak sticky */}
-            <th style={{ ...thStyle(), textAlign: 'center', padding: '0 16px 0 12px' }}>
-              Aksi
-            </th>
+            <th style={{ ...thStyle(), textAlign: 'center', padding: '0 16px 0 12px' }}>Aksi</th>
           </tr>
         </thead>
 
@@ -133,7 +130,14 @@ export function RecordTable({
                   {startIdx + idx + 1}
                 </td>
 
-                {/* NOP */}
+                {/* Nama — sticky kiri, langsung di sebelah No */}
+                {show('namaWajibPajak') && (
+                  <td style={{ padding: '0 12px', height: 52, minWidth: 140, whiteSpace: 'nowrap', position: 'sticky', left: 48, background: rowBg, zIndex: 1, boxShadow: '2px 0 5px rgba(0,0,0,0.08)' }}>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--c-t1)' }}>{record.namaWajibPajak}</span>
+                  </td>
+                )}
+
+                {/* NOP — setelah Nama WP */}
                 {show('nop') && (
                   <td style={{ padding: '0 12px', height: 52, fontSize: 13, fontFamily: 'monospace', whiteSpace: 'nowrap', minWidth: 160 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -149,17 +153,10 @@ export function RecordTable({
                   </td>
                 )}
 
-                {/* No Induk */}
+                {/* No Induk — setelah NOP */}
                 {show('nomorInduk') && (
                   <td style={{ padding: '0 12px', height: 52, fontSize: 14, whiteSpace: 'nowrap', color: 'var(--c-t2)', minWidth: 130 }}>
                     {rev ? (record.nomorInduk || '-') : maskNomorInduk(record.nomorInduk)}
-                  </td>
-                )}
-
-                {/* Nama */}
-                {show('namaWajibPajak') && (
-                  <td style={{ padding: '0 12px', height: 52, minWidth: 140, whiteSpace: 'nowrap', position: 'sticky', left: 48, background: rowBg, zIndex: 1, boxShadow: '2px 0 5px rgba(0,0,0,0.08)' }}>
-                    <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--c-t1)' }}>{record.namaWajibPajak}</span>
                   </td>
                 )}
 
