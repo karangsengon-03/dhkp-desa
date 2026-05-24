@@ -42,44 +42,10 @@ export default function DashboardPage() {
 
   return (
     <AppShell>
-      {/* Page header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-        <div>
-          <h1
-            className="font-bold"
-            style={{ color: 'var(--c-t1)', fontSize: 'var(--t-xl)' }}
-          >
-            Beranda
-          </h1>
-          <p
-            className="mt-0.5"
-            style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}
-          >
-            Ringkasan data DHKP Desa Karang Sengon
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span
-            className="font-medium"
-            style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}
-          >
-            Tahun:
-          </span>
-          <select
-            className="input-field"
-            style={{ width: 100 }}
-            value={tahun}
-            onChange={e => setTahun(Number(e.target.value))}
-          >
-            {TAHUN_LIST.map(y => <option key={y} value={y}>{y}</option>)}
-          </select>
-        </div>
-      </div>
-
-      {/* Lock banner */}
+      {/* Lock banner — di luar flex-col karena kondisional */}
       {lock.isLocked && (
         <div
-          className="flex items-center gap-2 px-4 py-2.5 rounded-lg mb-4 font-medium border"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-lg mb-5 font-medium border"
           style={{
             background: 'var(--c-err-soft)',
             color: 'var(--c-err)',
@@ -137,8 +103,33 @@ export default function DashboardPage() {
           </div>
         </>
       ) : (
-        /* Semua section dalam satu flex-col gap-20 — jarak identik 20px di antara setiap elemen */
+        /* Semua section dalam satu flex-col gap-20 — header ikut di dalam agar jaraknya identik */
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+          {/* Page header — bagian dari flex-col, gap ke stat cards = 20px sama seperti antar card */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="font-bold" style={{ color: 'var(--c-t1)', fontSize: 'var(--t-xl)' }}>
+                Beranda
+              </h1>
+              <p className="mt-0.5" style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}>
+                Ringkasan data DHKP Desa Karang Sengon
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-medium" style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}>
+                Tahun:
+              </span>
+              <select
+                className="input-field"
+                style={{ width: 100 }}
+                value={tahun}
+                onChange={e => setTahun(Number(e.target.value))}
+              >
+                {TAHUN_LIST.map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </div>
+          </div>
 
           {/* 6 stat cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 20 }}

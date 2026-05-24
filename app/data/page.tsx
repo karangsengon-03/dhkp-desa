@@ -172,10 +172,10 @@ export default function DataPage() {
       {/* Lock Banner */}
       <LockBanner lock={lock} />
 
-      {/* Filter 2 baris — wrapper gap-2 agar jarak antar baris sama rata */}
+      {/* Filter 2 baris */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
-        {/* Baris 1: Badge Semua (kiri) + Kolom (kanan) — justify space-between */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {/* Baris 1: Badge Semua (kiri) + Kolom (kanan) */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
           <FilterBadge
             label="Semua" value={total}
             icon={<Users size={15} />}
@@ -185,8 +185,8 @@ export default function DataPage() {
           <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
         </div>
 
-        {/* Baris 2: Badge Lunas + Belum Lunas (kiri) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {/* Baris 2: Lunas (kiri) + Belum Lunas (kiri) — justify-start, sejajar dengan badge Semua di baris 1 */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
           <FilterBadge
             label="Lunas" value={jumlahLunas}
             icon={<CheckCircle size={15} />}

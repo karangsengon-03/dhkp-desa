@@ -89,46 +89,45 @@ export default function RekapPage() {
           {/* Semua konten dalam satu flex-col gap-20 — konsisten dengan card lain */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
-            {/* Toolbar: judul + tahun + tombol cetak */}
+            {/* Judul halaman — item pertama flex-col, gap ke toolbar = 20px */}
             <div className="no-print">
-              <div style={{ marginBottom: 12 }}>
-                <h1 className="font-bold" style={{ fontSize: 'var(--t-xl)', color: 'var(--c-t1)' }}>
-                  Rekap Lunas
-                </h1>
-                <p style={{ fontSize: 'var(--t-sm)', color: 'var(--c-t3)', marginTop: 2 }}>
-                  Statistik pembayaran PBB per tahun
-                </p>
-              </div>
-              {/* Tahun + tombol dalam satu baris */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', overflowX: 'auto' }}>
-                <span style={{ fontSize: 'var(--t-sm)', color: 'var(--c-t3)', fontWeight: 500, flexShrink: 0 }}>Tahun:</span>
-                <select
-                  className="input-field"
-                  style={{ width: 90, flexShrink: 0 }}
-                  value={tahun}
-                  onChange={(e) => setTahun(Number(e.target.value))}
-                >
-                  {YEAR_OPTIONS.map((y) => <option key={y} value={y}>{y}</option>)}
-                </select>
-                {loading && <RefreshCw size={16} className="animate-spin" style={{ color: 'var(--c-navy-icon)', flexShrink: 0 }} />}
-                <div style={{ flex: 1 }} />
-                <button
-                  className="btn btn-secondary"
-                  style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, flexShrink: 0, whiteSpace: 'nowrap' }}
-                  onClick={() => setPrintMode('rekap')}
-                  disabled={loading || records.length === 0}
-                >
-                  <Printer size={14} /> Cetak Rekap
-                </button>
-                <button
-                  className="btn btn-primary"
-                  style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, flexShrink: 0, whiteSpace: 'nowrap' }}
-                  onClick={() => setPrintMode('dhkp')}
-                  disabled={loading || records.length === 0}
-                >
-                  <FileText size={14} /> Cetak DHKP
-                </button>
-              </div>
+              <h1 className="font-bold" style={{ fontSize: 'var(--t-xl)', color: 'var(--c-t1)' }}>
+                Rekap Lunas
+              </h1>
+              <p style={{ fontSize: 'var(--t-sm)', color: 'var(--c-t3)', marginTop: 2 }}>
+                Statistik pembayaran PBB per tahun
+              </p>
+            </div>
+
+            {/* Toolbar: tahun + tombol cetak — item kedua flex-col, gap ke stat cards = 20px */}
+            <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', overflowX: 'auto' }}>
+              <span style={{ fontSize: 'var(--t-sm)', color: 'var(--c-t3)', fontWeight: 500, flexShrink: 0 }}>Tahun:</span>
+              <select
+                className="input-field"
+                style={{ width: 90, flexShrink: 0 }}
+                value={tahun}
+                onChange={(e) => setTahun(Number(e.target.value))}
+              >
+                {YEAR_OPTIONS.map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+              {loading && <RefreshCw size={16} className="animate-spin" style={{ color: 'var(--c-navy-icon)', flexShrink: 0 }} />}
+              <div style={{ flex: 1 }} />
+              <button
+                className="btn btn-secondary"
+                style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, flexShrink: 0, whiteSpace: 'nowrap' }}
+                onClick={() => setPrintMode('rekap')}
+                disabled={loading || records.length === 0}
+              >
+                <Printer size={14} /> Cetak Rekap
+              </button>
+              <button
+                className="btn btn-primary"
+                style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, flexShrink: 0, whiteSpace: 'nowrap' }}
+                onClick={() => setPrintMode('dhkp')}
+                disabled={loading || records.length === 0}
+              >
+                <FileText size={14} /> Cetak DHKP
+              </button>
             </div>
 
             <PrintRekapHeader appInfo={appInfo} tahun={tahun} />
