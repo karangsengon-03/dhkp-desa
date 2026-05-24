@@ -141,9 +141,9 @@ export default function DataPage() {
         </p>
       </div>
 
-      {/* Baris 1: Tahun + Tambah + Kolom — height 40px konsisten semua, gap rata */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'nowrap', paddingRight: 4 }}>
-        <label className="font-medium" style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+      {/* Baris 1: Tahun */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+        <label className="font-medium" style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)', whiteSpace: 'nowrap' }}>
           Tahun:
         </label>
         <select
@@ -154,12 +154,16 @@ export default function DataPage() {
         >
           {TAHUN_LIST.map(y => <option key={y} value={y}>{y}</option>)}
         </select>
+      </div>
+
+      {/* Baris 2: +Tambah dan Kolom — center */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, justifyContent: 'center' }}>
         <button
           onClick={handleOpenAdd}
           disabled={isLocked}
           style={{
             display: 'flex', alignItems: 'center', gap: 6,
-            height: 40, padding: '0 16px', flexShrink: 0,
+            height: 40, padding: '0 20px', flexShrink: 0,
             background: 'var(--c-navy)', color: 'var(--c-inv)',
             border: 'none', borderRadius: 'var(--r-md)',
             fontSize: 14, fontWeight: 600, cursor: isLocked ? 'not-allowed' : 'pointer',
@@ -171,7 +175,7 @@ export default function DataPage() {
         <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
       </div>
 
-      {/* Baris 2: Semua + Lunas + Belum — center, 1 baris */}
+      {/* Baris 3: Semua + Lunas + Belum — center */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 16, justifyContent: 'center', flexWrap: 'nowrap', overflowX: 'auto' }}>
         <FilterBadge
           label="Semua" value={total}

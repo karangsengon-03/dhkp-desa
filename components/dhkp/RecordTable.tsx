@@ -29,16 +29,16 @@ interface RecordTableProps {
 /** Style helper untuk TH — didefinisikan di luar komponen agar tidak jadi "component during render" */
 function thStyle(right?: boolean): React.CSSProperties {
   return {
-    position: 'relative',          /* WAJIB: menciptakan stacking context agar zIndex berlaku */
-    zIndex: 0,                     /* non-sticky selalu di bawah sticky */
-    background: 'var(--c-navy)',   /* WAJIB eksplisit — mencegah transparan saat scroll */
+    position: 'relative',
+    zIndex: 0,
+    background: 'var(--c-navy)',
     color: 'var(--c-inv)',
     fontSize: 'var(--t-xs)', fontWeight: 700,
     textTransform: 'uppercase', letterSpacing: '0.05em',
     height: 44, padding: '0 12px',
     textAlign: right ? 'right' : 'left',
     whiteSpace: 'nowrap',
-    borderRight: '1px solid rgba(255,255,255,0.08)',
+    /* TIDAK ada borderRight — border transparan menyebabkan celah yang membuat konten tembus */
   };
 }
 

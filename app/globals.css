@@ -334,7 +334,7 @@ body {
   padding: 0 var(--s3);
   text-align: left;
   white-space: nowrap;
-  border-right: 1px solid rgba(255,255,255,0.08);
+  /* border-right dihapus — celah transparan menyebabkan konten tembus */
 }
 .dhkp-table thead th:last-child { border-right: none; }
 
