@@ -102,26 +102,26 @@ export function RecordTable({
     <>
     <div className="table-wrapper">
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-        <thead style={{ position: 'sticky', top: 0, zIndex: 20 }}>
+        <thead>
           <tr>
-            {/* NO — sticky kiri, diukur lebarnya untuk menentukan left Nama WP */}
-            <th ref={noColRef} style={{ ...thStyle(), position: 'sticky', left: 0, zIndex: 40 }}>
+            {/* NO — sticky left + top langsung di th, bukan di thead */}
+            <th ref={noColRef} style={{ ...thStyle(), position: 'sticky', top: 0, left: 0, zIndex: 40 }}>
               <span style={{ display: 'flex', justifyContent: 'center' }}>No</span>
             </th>
-            {/* Nama WP — sticky, left = lebar aktual kolom NO */}
-            {show('namaWajibPajak') && <th style={{ ...thStyle(), position: 'sticky', left: noColWidth, zIndex: 39, minWidth: 140, boxShadow: '4px 0 8px rgba(0,0,0,0.35)' }}>Nama Wajib Pajak</th>}
-            {/* Kolom non-sticky — di belakang, tidak pernah di antara sticky columns */}
-            {show('nop')              && <th style={thStyle()}>NOP</th>}
-            {show('nomorInduk')       && <th style={thStyle()}>No. Induk</th>}
-            {show('alamatObjekPajak') && <th style={thStyle()}>Alamat Objek</th>}
-            {show('pajakTerhutang')   && <th style={thStyle(true)}>Pajak Terhutang</th>}
-            {show('perubahanPajak')   && <th style={thStyle(true)}>Perubahan</th>}
-            {show('statusLunas')      && <th style={thStyle()}><span style={{ display: 'flex', justifyContent: 'center' }}>Lunas</span></th>}
-            {show('tanggalBayar')     && <th style={thStyle()}>Tgl Bayar</th>}
-            {show('luasTanah')        && <th style={thStyle(true)}>Luas Tanah</th>}
-            {show('luasBangunan')     && <th style={thStyle(true)}>Luas Bgn</th>}
-            {show('dikelolaOleh')     && <th style={thStyle()}>Dikelola</th>}
-            <th style={{ ...thStyle(), textAlign: 'center', padding: '0 16px 0 12px' }}>Aksi</th>
+            {/* Nama WP — sticky left + top, left = lebar aktual kolom NO */}
+            {show('namaWajibPajak') && <th style={{ ...thStyle(), position: 'sticky', top: 0, left: noColWidth, zIndex: 39, minWidth: 140, boxShadow: '4px 0 8px rgba(0,0,0,0.35)' }}>Nama Wajib Pajak</th>}
+            {/* Kolom non-sticky — hanya sticky top agar header tetap kelihatan saat scroll vertikal, zIndex rendah */}
+            {show('nop')              && <th style={{ ...thStyle(), position: 'sticky', top: 0, zIndex: 1 }}>NOP</th>}
+            {show('nomorInduk')       && <th style={{ ...thStyle(), position: 'sticky', top: 0, zIndex: 1 }}>No. Induk</th>}
+            {show('alamatObjekPajak') && <th style={{ ...thStyle(), position: 'sticky', top: 0, zIndex: 1 }}>Alamat Objek</th>}
+            {show('pajakTerhutang')   && <th style={{ ...thStyle(true), position: 'sticky', top: 0, zIndex: 1 }}>Pajak Terhutang</th>}
+            {show('perubahanPajak')   && <th style={{ ...thStyle(true), position: 'sticky', top: 0, zIndex: 1 }}>Perubahan</th>}
+            {show('statusLunas')      && <th style={{ ...thStyle(), position: 'sticky', top: 0, zIndex: 1 }}><span style={{ display: 'flex', justifyContent: 'center' }}>Lunas</span></th>}
+            {show('tanggalBayar')     && <th style={{ ...thStyle(), position: 'sticky', top: 0, zIndex: 1 }}>Tgl Bayar</th>}
+            {show('luasTanah')        && <th style={{ ...thStyle(true), position: 'sticky', top: 0, zIndex: 1 }}>Luas Tanah</th>}
+            {show('luasBangunan')     && <th style={{ ...thStyle(true), position: 'sticky', top: 0, zIndex: 1 }}>Luas Bgn</th>}
+            {show('dikelolaOleh')     && <th style={{ ...thStyle(), position: 'sticky', top: 0, zIndex: 1 }}>Dikelola</th>}
+            <th style={{ ...thStyle(), position: 'sticky', top: 0, zIndex: 1, textAlign: 'center', padding: '0 16px 0 12px' }}>Aksi</th>
           </tr>
         </thead>
 

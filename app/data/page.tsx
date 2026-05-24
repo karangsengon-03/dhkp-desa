@@ -141,7 +141,7 @@ export default function DataPage() {
         </p>
       </div>
 
-      {/* Baris 1: Tahun + Tambah + Kolom — height 40px konsisten semua */}
+      {/* Baris 1: Tahun + Tambah + Kolom — height 40px konsisten semua, gap rata */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'nowrap', paddingRight: 4 }}>
         <label className="font-medium" style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)', whiteSpace: 'nowrap', flexShrink: 0 }}>
           Tahun:
@@ -168,7 +168,6 @@ export default function DataPage() {
         >
           <Plus size={15} /> Tambah
         </button>
-        <div style={{ flex: 1 }} />
         <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
       </div>
 
