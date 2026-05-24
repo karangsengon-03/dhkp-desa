@@ -131,75 +131,60 @@ export default function DataPage() {
 
   return (
     <AppShell>
-      {/* Page header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <div>
-          <h1
-            className="font-bold"
-            style={{ color: 'var(--c-t1)', fontSize: 'var(--t-xl)' }}
-          >
-            Data DHKP
-          </h1>
-          <p
-            className="mt-0.5"
-            style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}
-          >
-            Daftar Himpunan Ketetapan Pajak &amp; Pembayaran — Tahun {tahun}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            <label
-              className="font-medium"
-              style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}
-            >
-              Tahun:
-            </label>
-            <select
-              className="input-field w-auto"
-              value={tahun}
-              onChange={e => handleTahunChange(Number(e.target.value))}
-            >
-              {TAHUN_LIST.map(y => <option key={y} value={y}>{y}</option>)}
-            </select>
-          </div>
-          <Button variant="primary" size="sm" onClick={handleOpenAdd} disabled={isLocked}>
-            <Plus size={15} /> Tambah Data
-          </Button>
-        </div>
+      {/* Judul halaman */}
+      <div style={{ marginBottom: 16 }}>
+        <h1 className="font-bold" style={{ color: 'var(--c-t1)', fontSize: 'var(--t-xl)' }}>
+          Data DHKP
+        </h1>
+        <p className="mt-0.5" style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}>
+          Daftar Himpunan Ketetapan Pajak &amp; Pembayaran — Tahun {tahun}
+        </p>
+      </div>
+
+      {/* Baris 1: Tahun + Tambah + Kolom — semua dalam 1 baris */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'nowrap' }}>
+        <label className="font-medium" style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+          Tahun:
+        </label>
+        <select
+          className="input-field"
+          style={{ width: 90, flexShrink: 0 }}
+          value={tahun}
+          onChange={e => handleTahunChange(Number(e.target.value))}
+        >
+          {TAHUN_LIST.map(y => <option key={y} value={y}>{y}</option>)}
+        </select>
+        <Button variant="primary" size="sm" onClick={handleOpenAdd} disabled={isLocked} style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+          <Plus size={15} /> Tambah
+        </Button>
+        <div style={{ flex: 1 }} />
+        <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
+      </div>
+
+      {/* Baris 2: Semua + Lunas + Belum Lunas — 1 baris, tidak wrap */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 16, flexWrap: 'nowrap', overflowX: 'auto' }}>
+        <FilterBadge
+          label="Semua" value={total}
+          icon={<Users size={14} />}
+          color="var(--c-navy)" bg="var(--c-navy-soft)"
+          active={filterStatus === 'semua'} onClick={() => handleFilterChange('semua')}
+        />
+        <FilterBadge
+          label="Lunas" value={jumlahLunas}
+          icon={<CheckCircle size={14} />}
+          color="var(--c-ok)" bg="var(--c-ok-soft)"
+          active={filterStatus === 'lunas'} onClick={() => handleFilterChange('lunas')}
+        />
+        <FilterBadge
+          label="Belum" value={jumlahBelum}
+          icon={<XCircle size={14} />}
+          color="var(--c-err)" bg="var(--c-err-soft)"
+          active={filterStatus === 'belum'} onClick={() => handleFilterChange('belum')}
+        />
       </div>
 
       {/* Lock Banner */}
       <LockBanner lock={lock} />
-
-      {/* Filter 2 baris — semua center */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16, alignItems: 'center' }}>
-        {/* Baris 1: Semua + Kolom */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', width: '100%' }}>
-          <FilterBadge
-            label="Semua" value={total}
-            icon={<Users size={15} />}
-            color="var(--c-navy)" bg="var(--c-navy-soft)"
-            active={filterStatus === 'semua'} onClick={() => handleFilterChange('semua')}
-          />
-          <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
-        </div>
-        {/* Baris 2: Lunas + Belum Lunas */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', width: '100%' }}>
-          <FilterBadge
-            label="Lunas" value={jumlahLunas}
-            icon={<CheckCircle size={15} />}
-            color="var(--c-ok)" bg="var(--c-ok-soft)"
-            active={filterStatus === 'lunas'} onClick={() => handleFilterChange('lunas')}
-          />
-          <FilterBadge
-            label="Belum Lunas" value={jumlahBelum}
-            icon={<XCircle size={15} />}
-            color="var(--c-err)" bg="var(--c-err-soft)"
-            active={filterStatus === 'belum'} onClick={() => handleFilterChange('belum')}
-          />
-        </div>
-      </div>
 
       {/* Search */}
       <div className="relative mb-4">
@@ -309,16 +294,18 @@ function FilterBadge({ label, value, icon, color, bg, active, onClick }: {
       onClick={onClick}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 4,
-        padding: '0 10px', height: 36, borderRadius: 'var(--r-full)',
+        padding: '0 10px', height: 34, borderRadius: 'var(--r-full)',
         background: active ? color : bg,
         color: active ? 'var(--c-inv)' : color,
         border: `1.5px solid ${color}`,
-        fontSize: 'var(--t-xs)', fontWeight: 700,
+        fontSize: 12, fontWeight: 700,
         cursor: 'pointer', whiteSpace: 'nowrap',
         transition: 'all 120ms ease', flexShrink: 0,
       }}
     >
-      {icon}<span>{label}:</span><strong>{value}</strong>
+      {icon}
+      <span>{label}:</span>
+      <strong>{value}</strong>
     </button>
   );
 }

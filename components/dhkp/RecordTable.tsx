@@ -125,21 +125,21 @@ export function RecordTable({
             return (
               <tr key={record.id} style={{ background: rowBg, borderBottom: '1px solid var(--c-border)' }}>
 
-                {/* No — sticky kiri */}
-                <td style={{ padding: '0 12px', height: 52, textAlign: 'center', fontSize: 14, color: 'var(--c-t3)', fontWeight: 500, whiteSpace: 'nowrap', minWidth: 48, position: 'sticky', left: 0, background: rowBg, zIndex: 1 }}>
+                {/* No — sticky, zIndex 2 */}
+                <td style={{ padding: '0 12px', height: 52, textAlign: 'center', fontSize: 14, color: 'var(--c-t3)', fontWeight: 500, whiteSpace: 'nowrap', minWidth: 48, position: 'sticky', left: 0, background: rowBg, zIndex: 2 }}>
                   {startIdx + idx + 1}
                 </td>
 
-                {/* Nama — sticky kiri, langsung di sebelah No */}
+                {/* Nama — sticky, zIndex 2, boxShadow separator */}
                 {show('namaWajibPajak') && (
-                  <td style={{ padding: '0 12px', height: 52, minWidth: 140, whiteSpace: 'nowrap', position: 'sticky', left: 48, background: rowBg, zIndex: 1, boxShadow: '2px 0 5px rgba(0,0,0,0.08)' }}>
+                  <td style={{ padding: '0 12px', height: 52, minWidth: 140, whiteSpace: 'nowrap', position: 'sticky', left: 48, background: rowBg, zIndex: 2, boxShadow: '3px 0 6px rgba(0,0,0,0.15)' }}>
                     <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--c-t1)' }}>{record.namaWajibPajak}</span>
                   </td>
                 )}
 
-                {/* NOP — setelah Nama WP */}
+                {/* NOP */}
                 {show('nop') && (
-                  <td style={{ padding: '0 12px', height: 52, fontSize: 13, fontFamily: 'monospace', whiteSpace: 'nowrap', minWidth: 160 }}>
+                  <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, fontSize: 13, fontFamily: 'monospace', whiteSpace: 'nowrap', minWidth: 160 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                       <span>{rev ? (record.nop || '-') : maskNOP(record.nop)}</span>
                       {record.nop && (
@@ -153,16 +153,16 @@ export function RecordTable({
                   </td>
                 )}
 
-                {/* No Induk — setelah NOP */}
+                {/* No Induk */}
                 {show('nomorInduk') && (
-                  <td style={{ padding: '0 12px', height: 52, fontSize: 14, whiteSpace: 'nowrap', color: 'var(--c-t2)', minWidth: 130 }}>
+                  <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, fontSize: 14, whiteSpace: 'nowrap', color: 'var(--c-t2)', minWidth: 130 }}>
                     {rev ? (record.nomorInduk || '-') : maskNomorInduk(record.nomorInduk)}
                   </td>
                 )}
 
                 {/* Alamat */}
                 {show('alamatObjekPajak') && (
-                  <td style={{ padding: '0 12px', height: 52, maxWidth: 180, minWidth: 140 }}>
+                  <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, maxWidth: 180, minWidth: 140 }}>
                     <span style={{ fontSize: 14, color: 'var(--c-t3)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={record.alamatObjekPajak}>
                       {record.alamatObjekPajak || '-'}
                     </span>
@@ -171,14 +171,14 @@ export function RecordTable({
 
                 {/* Pajak */}
                 {show('pajakTerhutang') && (
-                  <td style={{ padding: '0 12px', height: 52, textAlign: 'right', whiteSpace: 'nowrap', minWidth: 140 }}>
+                  <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, textAlign: 'right', whiteSpace: 'nowrap', minWidth: 140 }}>
                     <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--c-navy-mid)' }}>{formatRupiah(record.pajakTerhutang)}</span>
                   </td>
                 )}
 
                 {/* Perubahan */}
                 {show('perubahanPajak') && (
-                  <td style={{ padding: '0 12px', height: 52, textAlign: 'right', whiteSpace: 'nowrap', minWidth: 120 }}>
+                  <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, textAlign: 'right', whiteSpace: 'nowrap', minWidth: 120 }}>
                     <span style={{ fontSize: 14, fontWeight: 500, color: record.perubahanPajak > 0 ? 'var(--c-ok)' : record.perubahanPajak < 0 ? 'var(--c-err)' : 'var(--c-t3)' }}>
                       {record.perubahanPajak !== 0 ? formatRupiah(record.perubahanPajak) : '-'}
                     </span>
@@ -187,45 +187,41 @@ export function RecordTable({
 
                 {/* Toggle Lunas */}
                 {show('statusLunas') && (
-                  <td style={{ padding: '0 12px', height: 52, textAlign: 'center', minWidth: 72 }}>
+                  <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, textAlign: 'center', minWidth: 72 }}>
                     <Toggle checked={record.statusLunas} onChange={v => handleToggleLunas(record, v)} disabled={isLocked} />
                   </td>
                 )}
 
                 {/* Tanggal Bayar */}
                 {show('tanggalBayar') && (
-                  <td style={{ padding: '0 12px', height: 52, fontSize: 14, color: 'var(--c-t3)', whiteSpace: 'nowrap', minWidth: 110 }}>
+                  <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, fontSize: 14, color: 'var(--c-t3)', whiteSpace: 'nowrap', minWidth: 110 }}>
                     {formatTanggal(record.tanggalBayar)}
                   </td>
                 )}
 
                 {/* Luas Tanah */}
                 {show('luasTanah') && (
-                  <td style={{ padding: '0 12px', height: 52, textAlign: 'right', fontSize: 14, color: 'var(--c-t2)', whiteSpace: 'nowrap', minWidth: 100 }}>
+                  <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, textAlign: 'right', fontSize: 14, color: 'var(--c-t2)', whiteSpace: 'nowrap', minWidth: 100 }}>
                     {record.luasTanah ? `${record.luasTanah.toLocaleString('id-ID')} m²` : '-'}
                   </td>
                 )}
 
                 {/* Luas Bangunan */}
                 {show('luasBangunan') && (
-                  <td style={{ padding: '0 12px', height: 52, textAlign: 'right', fontSize: 14, color: 'var(--c-t2)', whiteSpace: 'nowrap', minWidth: 100 }}>
+                  <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, textAlign: 'right', fontSize: 14, color: 'var(--c-t2)', whiteSpace: 'nowrap', minWidth: 100 }}>
                     {record.luasBangunan ? `${record.luasBangunan.toLocaleString('id-ID')} m²` : '-'}
                   </td>
                 )}
 
                 {/* Dikelola */}
                 {show('dikelolaOleh') && (
-                  <td style={{ padding: '0 12px', height: 52, fontSize: 14, color: 'var(--c-t3)', whiteSpace: 'nowrap', minWidth: 110 }}>
+                  <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, fontSize: 14, color: 'var(--c-t3)', whiteSpace: 'nowrap', minWidth: 110 }}>
                     {record.dikelolaOleh || '-'}
                   </td>
                 )}
 
-                {/* Aksi — TIDAK sticky, ada di belakang setelah scroll */}
-                <td style={{
-                  padding: '0 12px 0 8px', height: 52,
-                  borderLeft: '1px solid var(--c-border)',
-                  minWidth: 116,
-                }}>
+                {/* Aksi */}
+                <td style={{ position: 'relative', zIndex: 0, padding: '0 12px 0 8px', height: 52, borderLeft: '1px solid var(--c-border)', minWidth: 116 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                     <button
                       onClick={() => onEdit(record)}
