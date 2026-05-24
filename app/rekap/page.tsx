@@ -86,8 +86,8 @@ export default function RekapPage() {
         <>
           <LockBanner lock={lock} />
 
-          {/* Semua konten dalam satu flex-col gap-16 — konsisten dengan card lain */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {/* Semua konten dalam satu flex-col gap-20 — konsisten dengan card lain */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
             {/* Toolbar: judul + tahun + tombol cetak */}
             <div className="no-print">
@@ -149,7 +149,7 @@ export default function RekapPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
               {/* Stat Cards — 2 kolom */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 20 }}>
                 {[
                   { icon: <Users size={20} />, label: 'Total Wajib Pajak', value: stats.total, sub: `Tahun ${tahun}`, color: 'var(--c-navy-icon)', bg: 'var(--c-navy-soft)' },
                   { icon: <CheckCircle size={20} />, label: 'Sudah Lunas', value: stats.lunas, sub: `${stats.persen}% dari total`, color: 'var(--c-ok)', bg: 'var(--c-ok-soft)' },

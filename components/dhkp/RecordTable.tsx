@@ -29,6 +29,8 @@ interface RecordTableProps {
 /** Style helper untuk TH — didefinisikan di luar komponen agar tidak jadi "component during render" */
 function thStyle(right?: boolean): React.CSSProperties {
   return {
+    position: 'relative',          /* WAJIB: menciptakan stacking context agar zIndex berlaku */
+    zIndex: 0,                     /* non-sticky selalu di bawah sticky */
     background: 'var(--c-navy)',   /* WAJIB eksplisit — mencegah transparan saat scroll */
     color: 'var(--c-inv)',
     fontSize: 'var(--t-xs)', fontWeight: 700,
@@ -93,25 +95,25 @@ export function RecordTable({
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
-            {/* NO — sticky kiri, z-index tinggi agar tidak ditimbus kolom lain */}
+            {/* NO — sticky kiri, zIndex 30 menimpa semua kolom lain */}
             <th style={{ ...thStyle(), position: 'sticky', left: 0, zIndex: 30 }}>
               <span style={{ display: 'flex', justifyContent: 'center' }}>No</span>
             </th>
-            {show('nop')              && <th style={{ ...thStyle(), zIndex: 0 }}>NOP</th>}
-            {show('nomorInduk')       && <th style={{ ...thStyle(), zIndex: 0 }}>No. Induk</th>}
-            {/* Nama WP — sticky, z-index tinggi + boxShadow sebagai visual separator */}
-            {show('namaWajibPajak')   && <th style={{ ...thStyle(), position: 'sticky', left: 48, zIndex: 29, minWidth: 140, boxShadow: '4px 0 8px rgba(0,0,0,0.30)' }}>Nama Wajib Pajak</th>}
-            {/* Semua kolom non-sticky: z-index: 0 agar TIDAK pernah menimpa sticky columns */}
-            {show('alamatObjekPajak') && <th style={{ ...thStyle(), zIndex: 0 }}>Alamat Objek</th>}
-            {show('pajakTerhutang')   && <th style={{ ...thStyle(true), zIndex: 0 }}>Pajak Terhutang</th>}
-            {show('perubahanPajak')   && <th style={{ ...thStyle(true), zIndex: 0 }}>Perubahan</th>}
-            {show('statusLunas')      && <th style={{ ...thStyle(), zIndex: 0 }}><span style={{ display: 'flex', justifyContent: 'center' }}>Lunas</span></th>}
-            {show('tanggalBayar')     && <th style={{ ...thStyle(), zIndex: 0 }}>Tgl Bayar</th>}
-            {show('luasTanah')        && <th style={{ ...thStyle(true), zIndex: 0 }}>Luas Tanah</th>}
-            {show('luasBangunan')     && <th style={{ ...thStyle(true), zIndex: 0 }}>Luas Bgn</th>}
-            {show('dikelolaOleh')     && <th style={{ ...thStyle(), zIndex: 0 }}>Dikelola</th>}
-            {/* AKSI — selalu tampil, TIDAK freeze/sticky */}
-            <th style={{ ...thStyle(), textAlign: 'center', padding: '0 16px 0 12px', zIndex: 0 }}>
+            {show('nop')              && <th style={thStyle()}>NOP</th>}
+            {show('nomorInduk')       && <th style={thStyle()}>No. Induk</th>}
+            {/* Nama WP — sticky, zIndex 29, boxShadow sebagai visual separator */}
+            {show('namaWajibPajak')   && <th style={{ ...thStyle(), position: 'sticky', left: 48, zIndex: 29, minWidth: 140, boxShadow: '4px 0 8px rgba(0,0,0,0.35)' }}>Nama Wajib Pajak</th>}
+            {/* Semua kolom non-sticky: ikut thStyle() — position:relative, zIndex:0 */}
+            {show('alamatObjekPajak') && <th style={thStyle()}>Alamat Objek</th>}
+            {show('pajakTerhutang')   && <th style={thStyle(true)}>Pajak Terhutang</th>}
+            {show('perubahanPajak')   && <th style={thStyle(true)}>Perubahan</th>}
+            {show('statusLunas')      && <th style={thStyle()}><span style={{ display: 'flex', justifyContent: 'center' }}>Lunas</span></th>}
+            {show('tanggalBayar')     && <th style={thStyle()}>Tgl Bayar</th>}
+            {show('luasTanah')        && <th style={thStyle(true)}>Luas Tanah</th>}
+            {show('luasBangunan')     && <th style={thStyle(true)}>Luas Bgn</th>}
+            {show('dikelolaOleh')     && <th style={thStyle()}>Dikelola</th>}
+            {/* AKSI — tidak sticky */}
+            <th style={{ ...thStyle(), textAlign: 'center', padding: '0 16px 0 12px' }}>
               Aksi
             </th>
           </tr>

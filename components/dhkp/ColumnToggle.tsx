@@ -92,7 +92,7 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: ColumnToggleProps
         aria-haspopup="listbox"
         style={{
           display: 'flex', alignItems: 'center', gap: 6,
-          height: 40, padding: '0 14px',
+          height: 36, padding: '0 14px',
           background: open ? 'var(--c-navy)' : 'var(--c-surface)',
           color: open ? 'var(--c-inv)' : 'var(--c-t2)',
           border: `1.5px solid ${open ? 'var(--c-navy-icon)' : 'var(--c-border-md)'}`,

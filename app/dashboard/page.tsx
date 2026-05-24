@@ -43,7 +43,7 @@ export default function DashboardPage() {
   return (
     <AppShell>
       {/* Page header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
           <h1
             className="font-bold"
@@ -137,11 +137,11 @@ export default function DashboardPage() {
           </div>
         </>
       ) : (
-        /* Semua section dalam satu flex-col gap-4 — jarak identik 16px di antara setiap elemen */
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        /* Semua section dalam satu flex-col gap-20 — jarak identik 20px di antara setiap elemen */
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
           {/* 6 stat cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 20 }}
             className="sm:grid-cols-3 lg:grid-cols-6">
             <StatCard icon={<Users size={22} />}
               iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
@@ -164,7 +164,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Finance cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 16 }}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 20 }}
             className="sm:grid-cols-3">
             <FinCard icon={<Banknote size={20} />}
               iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
