@@ -10,27 +10,30 @@
  *   - OfflineIndicator punya boolean yang bisa di-derive ke UI
  */
 
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
+
+function subscribe(callback: () => void) {
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
+
+function getSnapshot() {
+  return navigator.onLine;
+}
+
+// Snapshot yang dipakai untuk SSR maupun hydration render pertama di
+// client — selalu true agar HTML server & client render pertama identik
+// (navigator tidak ada di server). useSyncExternalStore lalu otomatis
+// re-render dengan nilai asli dari getSnapshot() setelah hydration selesai,
+// tanpa perlu setState manual di useEffect sama sekali.
+function getServerSnapshot() {
+  return true;
+}
 
 export function useIsOnline(): boolean {
-  // Inisialisasi dengan status aktual saat mount
-  const [isOnline, setIsOnline] = useState(true);
-
-  useEffect(() => {
-    // Set state setelah hydration agar tidak ada SSR mismatch
-    setIsOnline(navigator.onLine);
-
-    function handleOnline()  { setIsOnline(true);  }
-    function handleOffline() { setIsOnline(false); }
-
-    window.addEventListener('online',  handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online',  handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
-
-  return isOnline;
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

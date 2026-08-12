@@ -1,23 +1,52 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore, useEffect, useCallback } from 'react';
+
+const STORAGE_KEY = 'dhkp_theme';
+type Theme = 'light' | 'dark';
+
+// listeners module-level agar toggleTheme() dari komponen manapun memicu
+// re-baca snapshot lewat mekanisme useSyncExternalStore yang sama, tanpa
+// perlu setState manual di useEffect.
+const listeners = new Set<() => void>();
+
+function notify() {
+  for (const listener of listeners) listener();
+}
+
+function subscribe(callback: () => void) {
+  listeners.add(callback);
+  return () => listeners.delete(callback);
+}
+
+function getSnapshot(): Theme {
+  const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
+  return saved || 'light';
+}
+
+// Server tidak punya localStorage — snapshot server & hydration render
+// pertama di client selalu 'light' agar HTML keduanya identik (mencegah
+// hydration mismatch). useSyncExternalStore otomatis re-render dengan
+// nilai asli dari getSnapshot() setelah hydration selesai.
+function getServerSnapshot(): Theme {
+  return 'light';
+}
 
 export function useTheme() {
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
+  // Sinkronkan atribut DOM setiap kali `theme` berubah — genuinely
+  // side-effect ke sistem eksternal (DOM di luar React), jadi tetap pakai
+  // useEffect (bukan setState, sehingga tidak kena set-state-in-effect).
   useEffect(() => {
-    const saved = localStorage.getItem('dhkp_theme') as 'light' | 'dark' | null;
-    const initial = saved || 'light';
-    setTheme(initial);
-    document.documentElement.setAttribute('data-theme', initial);
-  }, []);
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
-  const toggleTheme = () => {
-    const next = theme === 'light' ? 'dark' : 'light';
-    setTheme(next);
-    localStorage.setItem('dhkp_theme', next);
-    document.documentElement.setAttribute('data-theme', next);
-  };
+  const toggleTheme = useCallback(() => {
+    const next: Theme = theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem(STORAGE_KEY, next);
+    notify();
+  }, [theme]);
 
   return { theme, toggleTheme };
 }

@@ -59,7 +59,15 @@ export default function RiwayatPage() {
     });
   }
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => {
+    // Fetch awal saat mount: panggil getChangelog langsung (bukan lewat
+    // fetchData) agar tidak ada setState sinkron tak bersyarat di body efek.
+    // loading sudah true dari useState(true) di atas.
+    getChangelog().then((data) => {
+      setEntries(data);
+      setLoading(false);
+    });
+  }, []);
 
   const filtered = useMemo(() => {
     return entries

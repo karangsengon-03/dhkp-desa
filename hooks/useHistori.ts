@@ -27,14 +27,19 @@ export function useHistoriList() {
 
 /** Entri dalam satu dokumen histori (untuk halaman detail) */
 export function useHistoriEntri(nop: string | null) {
-  const [entri,   setEntri]   = useState<HistoriEntri[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [entri, setEntri] = useState<HistoriEntri[]>([]);
+  // Tanpa nop, tidak ada subscription yang perlu ditunggu — loading untuk
+  // cabang ini murni derived dari nop, tanpa perlu effect jalan sama sekali.
+  // Dengan nop, loading di-derive dari nop mana yang subscription-nya sudah
+  // pernah emit data.
+  const [loadedNop, setLoadedNop] = useState<string | null>(null);
+  const loading = nop !== null && loadedNop !== nop;
 
   useEffect(() => {
-    if (!nop) { setLoading(false); return; }
+    if (!nop) return;
     const unsub = subscribeHistoriEntri(nop, (data) => {
       setEntri(data);
-      setLoading(false);
+      setLoadedNop(nop);
     });
     return unsub;
   }, [nop]);

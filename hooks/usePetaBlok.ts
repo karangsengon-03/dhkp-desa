@@ -27,14 +27,19 @@ export function usePetaBlokList() {
 
 /** Pin dalam satu blok (untuk halaman detail blok) */
 export function usePetaPin(blokId: string | null) {
-  const [pins,    setPins]    = useState<PetaPin[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [pins, setPins] = useState<PetaPin[]>([]);
+  // Tanpa blokId, tidak ada subscription yang perlu ditunggu — loading
+  // untuk cabang ini murni derived dari blokId, tanpa perlu effect jalan.
+  // Dengan blokId, loading di-derive dari blokId mana yang subscription-nya
+  // sudah pernah emit data.
+  const [loadedBlokId, setLoadedBlokId] = useState<string | null>(null);
+  const loading = blokId !== null && loadedBlokId !== blokId;
 
   useEffect(() => {
-    if (!blokId) { setLoading(false); return; }
+    if (!blokId) return;
     const unsub = subscribePetaPin(blokId, (data) => {
       setPins(data);
-      setLoading(false);
+      setLoadedBlokId(blokId);
     });
     return unsub;
   }, [blokId]);

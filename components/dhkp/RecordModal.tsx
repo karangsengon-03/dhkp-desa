@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Save, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -49,32 +49,40 @@ export function RecordModal({
   const [form, setForm] = useState<RecordFormData>(EMPTY_FORM);
   const [errors, setErrors] = useState<Partial<Record<keyof RecordFormData, string>>>({});
   const [loading, setLoading] = useState(false);
+  // Lacak `open` yang sudah "ditangani" render form saat ini. Saat modal
+  // baru saja berpindah dari tertutup ke terbuka, form di-reset di dalam
+  // render body (bukan useEffect) — pola resmi React untuk "menyesuaikan
+  // state saat prop berubah": https://react.dev/learn/you-might-not-need-an-effect
+  const [openHandledFor, setOpenHandledFor] = useState(false);
 
   const isEdit = editRecord !== null;
 
-  useEffect(() => {
-    if (open) {
-      if (editRecord) {
-        setForm({
-          nomor: String(editRecord.nomor),
-          nop: editRecord.nop,
-          nomorInduk: editRecord.nomorInduk,
-          namaWajibPajak: editRecord.namaWajibPajak,
-          alamatObjekPajak: editRecord.alamatObjekPajak,
-          pajakTerhutang: String(editRecord.pajakTerhutang),
-          perubahanPajak: String(editRecord.perubahanPajak ?? 0),
-          statusLunas: editRecord.statusLunas,
-          tanggalBayar: editRecord.tanggalBayar ?? '',
-          luasTanah: String(editRecord.luasTanah),
-          luasBangunan: String(editRecord.luasBangunan),
-          dikelolaOleh: editRecord.dikelolaOleh,
-        });
-      } else {
-        setForm({ ...EMPTY_FORM, nomor: String(maxNomor + 1) });
-      }
-      setErrors({});
+  if (open && !openHandledFor) {
+    setOpenHandledFor(true);
+    if (editRecord) {
+      setForm({
+        nomor: String(editRecord.nomor),
+        nop: editRecord.nop,
+        nomorInduk: editRecord.nomorInduk,
+        namaWajibPajak: editRecord.namaWajibPajak,
+        alamatObjekPajak: editRecord.alamatObjekPajak,
+        pajakTerhutang: String(editRecord.pajakTerhutang),
+        perubahanPajak: String(editRecord.perubahanPajak ?? 0),
+        statusLunas: editRecord.statusLunas,
+        tanggalBayar: editRecord.tanggalBayar ?? '',
+        luasTanah: String(editRecord.luasTanah),
+        luasBangunan: String(editRecord.luasBangunan),
+        dikelolaOleh: editRecord.dikelolaOleh,
+      });
+    } else {
+      setForm({ ...EMPTY_FORM, nomor: String(maxNomor + 1) });
     }
-  }, [open, editRecord, maxNomor]);
+    setErrors({});
+  } else if (!open && openHandledFor) {
+    // Reset flag saat modal ditutup, agar buka berikutnya di-treat sebagai
+    // transisi baru dan form ter-reset lagi.
+    setOpenHandledFor(false);
+  }
 
   function handleChange(field: keyof RecordFormData, value: string | boolean) {
     setForm((f) => ({ ...f, [field]: value }));

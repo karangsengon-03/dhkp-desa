@@ -13,7 +13,7 @@
 'use client';
 
 import { WifiOff, Wifi } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useIsOnline } from '@/hooks/useIsOnline';
 import { zIndex } from '@/tokens';
 
@@ -21,12 +21,23 @@ export function OfflineIndicator() {
   const isOnline = useIsOnline();
   const [wasOffline, setWasOffline]           = useState(false);
   const [showReconnected, setShowReconnected] = useState(false);
+  // Lacak isOnline dari render sebelumnya agar transisi offline->online
+  // (bukan sekadar isOnline saat ini) yang memicu setState, dijalankan
+  // di event handler style (dalam kondisi transisi), bukan sinkron
+  // tak bersyarat di body efek.
+  const prevOnlineRef = useRef(isOnline);
 
   useEffect(() => {
-    if (!isOnline) {
+    const justWentOffline = prevOnlineRef.current && !isOnline;
+    const justCameOnline  = !prevOnlineRef.current && isOnline;
+    prevOnlineRef.current = isOnline;
+
+    if (justWentOffline) {
       setWasOffline(true);
       setShowReconnected(false);
-    } else if (wasOffline) {
+      return;
+    }
+    if (justCameOnline && wasOffline) {
       setShowReconnected(true);
       const timer = setTimeout(() => {
         setShowReconnected(false);

@@ -17,19 +17,15 @@ export default function LoginPage() {
   const router = useRouter();
   const { showToast } = useToast();
 
-  const [email, setEmail]       = useState('');
-  const [password, setPassword] = useState('');
+  // Pre-fill dari localStorage via lazy initializer — tapi TIDAK auto-login.
+  // Dibaca sekali saat mount pertama (bukan di useEffect), localStorage
+  // di-parse sekali lalu didistribusikan ke tiga state agar tidak 3x parse.
+  const [initialCreds] = useState(() => getSavedCredentials());
+  const [email, setEmail]       = useState(initialCreds?.email ?? '');
+  const [password, setPassword] = useState(initialCreds?.password ?? '');
   const [showPass, setShowPass] = useState(false);
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(Boolean(initialCreds?.email));
   const [submitting, setSubmitting] = useState(false);
-
-  // Pre-fill dari localStorage — tapi TIDAK auto-login
-  useEffect(() => {
-    const saved = getSavedCredentials();
-    if (saved?.email)    setEmail(saved.email);
-    if (saved?.password) setPassword(saved.password);
-    if (saved?.email)    setRemember(true);
-  }, []);
 
   // Auto-redirect HANYA jika user sudah klik Masuk di tab ini
   // (sessionStorage hilang saat tab/browser ditutup — persis sesi baru)

@@ -34,16 +34,22 @@ export default function RekapPage() {
   const [tahun, setTahun] = useState(CURRENT_YEAR);
   const [records, setRecords] = useState<DHKPRecord[]>([]);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
-  const [loading, setLoading] = useState(true);
+  // loading di-derive dari perbandingan tahun yang diminta vs tahun data
+  // yang sudah selesai di-fetch, bukan useState terpisah yang di-set
+  // sinkron di body efek.
+  const [loadedTahun, setLoadedTahun] = useState<number | null>(null);
+  const loading = loadedTahun !== tahun;
   const [printMode, setPrintMode] = useState<'rekap' | 'dhkp' | null>(null);
 
   useEffect(() => {
-    setLoading(true);
+    let cancelled = false;
     Promise.all([getDHKP(tahun), getAppInfo()]).then(([recs, info]) => {
+      if (cancelled) return;
       setRecords(recs);
       setAppInfo(info);
-      setLoading(false);
+      setLoadedTahun(tahun);
     });
+    return () => { cancelled = true; };
   }, [tahun]);
 
   useEffect(() => {

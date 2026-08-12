@@ -1,38 +1,61 @@
 # DHKP Desa Karang Sengon
 
-Aplikasi web pengelolaan **Daftar Himpunan Ketetapan Pajak (DHKP)** untuk Desa Karang Sengon, Kecamatan Klabang, Kabupaten Bondowoso.
+Aplikasi web pengelolaan **Daftar Himpunan Ketetapan Pajak (DHKP)** untuk Desa Karang Sengon, Kecamatan Klabang, Kabupaten Bondowoso, Jawa Timur.
 
 Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancang untuk perangkat desa termasuk pengguna lanjut usia — aksesibilitas dan kemudahan penggunaan adalah prioritas utama.
+
+**Versi saat ini:** `1.0.2` — lihat [Riwayat Perubahan](#riwayat-perubahan) untuk detail lengkap setiap rilis.
+
+> Dokumen ini adalah **satu-satunya sumber kebenaran** untuk proyek ini — mencakup panduan penggunaan, setup, struktur kode, dan riwayat perubahan lengkap sejak awal proyek. Tidak ada file `.md` lain di repository ini.
+
+---
+
+## Daftar Isi
+
+- [Fitur Utama](#fitur-utama)
+- [Tech Stack](#tech-stack)
+- [Setup Lokal](#setup-lokal)
+- [Struktur Folder](#struktur-folder)
+- [Scripts](#scripts)
+- [Deploy](#deploy)
+- [Catatan Keamanan](#catatan-keamanan)
+- [Standar Kode & Design System](#standar-kode--design-system)
+- [Kontributor](#kontributor)
+- [Riwayat Perubahan](#riwayat-perubahan)
 
 ---
 
 ## Fitur Utama
 
-- **Data DHKP** — Kelola data wajib pajak bumi dan bangunan (PBB-P2) per tahun, lengkap dengan status lunas/belum.
-- **Rekap** — Ringkasan statistik pembayaran: jumlah lunas, belum lunas, total pajak terhutang.
-- **Ekspor/Impor Excel** — Ekspor data ke XLSX (format resmi DHKP + riwayat perubahan); impor dari file Excel dengan validasi & preview.
-- **Riwayat Perubahan** — Log audit setiap perubahan data dengan nama petugas dan waktu.
+- **Data DHKP** — Kelola data wajib pajak bumi dan bangunan (PBB-P2) per tahun, lengkap dengan status lunas/belum, pencarian, filter, dan toggle kolom.
+- **Rekap** — Ringkasan statistik pembayaran: jumlah lunas, belum lunas, total pajak terhutang, dengan mode cetak.
+- **Ekspor/Impor Excel** — Ekspor data ke XLSX (format resmi DHKP + riwayat perubahan); impor dari file Excel dengan validasi, preview, dan logika upsert berdasarkan NOP.
+- **Riwayat Perubahan** — Log audit setiap perubahan data dengan nama petugas dan waktu (immutable — tidak bisa diedit/dihapus).
+- **Peta Blok** — Peta interaktif per blok wilayah dengan gambar latar (di-upload & dikompresi otomatis) dan pin lokasi objek pajak yang bisa diklik untuk lihat/edit detail.
+- **Histori Tanah** — Riwayat kepemilikan/peralihan tanah per NOP: jenis transfer, luas, pemilik sebelum/sesudah, dengan cetak PDF.
 - **Pengaturan** — Informasi desa (nama, kecamatan, logo kiri/kanan), kunci data global, manajemen akun.
-- **Global Lock** — Admin dapat mengunci data agar tidak bisa diedit perangkat lain.
-- **PWA** — Dapat diinstal di perangkat mobile, service worker network-first.
-- **Dark Mode** — Dukungan tema gelap/terang.
+- **Global Lock** — Admin dapat mengunci data agar tidak bisa diedit dari perangkat lain.
+- **PWA** — Dapat diinstal di perangkat mobile, service worker network-first dengan auto-update, offline persistence via IndexedDB.
+- **Dark Mode** — Dukungan tema gelap/terang, tersimpan per perangkat.
+- **Data Masking** — NOP dan Nomor Induk ditampilkan sebagian (masked) di tabel, dengan toggle mata untuk melihat penuh.
 
 ---
 
 ## Tech Stack
 
 | Teknologi | Versi | Keterangan |
-|-----------|-------|------------|
-| Next.js | ^16.2.4 | App Router, React Server Components |
+|---|---|---|
+| Next.js | ^16.3.0 | App Router + Turbopack, React Server Components |
 | React | ^19.2.4 | |
-| TypeScript | ^5.9.3 | strict mode aktif |
-| Tailwind CSS | ^4.2.4 | Design tokens di `globals.css` |
-| Firebase | ^10.14.1 | Firestore (data) + Auth (login) |
-| Lucide React | ^0.400.0 | Ikon |
+| TypeScript | ^5.9.3 | `strict: true` |
+| Tailwind CSS | ^4.2.4 | Design tokens di `tokens/` + `globals.css` |
+| Firebase | ^12.17.1 | Firestore (data, realtime) + Auth (login) |
+| Lucide React | ^0.400.0 | Ikon (satu-satunya sumber ikon — tidak ada emoji di UI) |
 | XLSX (SheetJS) | ^0.18.5 | Ekspor/impor Excel |
-| Zod | ^3.23.8 | Validasi form & env vars |
-| Vercel Logs | — | Error monitoring via Vercel Functions Logs |
-| Vitest | ^4.x | Unit testing |
+| Zod | ^3.23.8 | Validasi form (`recordFormSchema`) & environment variables |
+| Vercel Analytics + Speed Insights | ^2.x | Monitoring traffic & performa |
+
+**Testing & error monitoring — dihapus dari proyek** (lihat entri `v0.5.0` di changelog untuk alasan): tidak ada Vitest, Sentry, atau test suite otomatis di versi saat ini. Verifikasi kualitas kode saat ini bertumpu pada `tsc --noEmit` (typecheck) dan `next lint` (ESLint) — keduanya wajib nol-error sebelum rilis.
 
 ---
 
@@ -61,7 +84,7 @@ Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancan
    ```bash
    cp .env.local.example .env.local
    ```
-   Isi semua nilai Firebase di `.env.local`. Lihat bagian [Konfigurasi Firebase](#konfigurasi-firebase).
+   Isi semua nilai Firebase di `.env.local`. Lihat [Konfigurasi Firebase](#konfigurasi-firebase).
 
 4. **Jalankan development server**
    ```bash
@@ -71,59 +94,123 @@ Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancan
 
 ### Konfigurasi Firebase
 
-Buka [Firebase Console](https://console.firebase.google.com) → Project Settings → Web App → Firebase SDK snippet.
+Buka [Firebase Console](https://console.firebase.google.com) → Project Settings → Web App → Firebase SDK snippet, lalu isi ke `.env.local`:
 
 ```env
-NEXT_PUBLIC_FIREBASE_API_KEY=AIza...
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=nama-project.firebaseapp.com
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=nama-project
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=nama-project.appspot.com
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=123456789
-NEXT_PUBLIC_FIREBASE_APP_ID=1:123456789:web:abc123
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
 ```
+
+Semua 6 variabel wajib diisi — divalidasi ketat via Zod di `lib/env.ts` saat build/SSR (build akan gagal dengan pesan jelas jika ada yang kosong).
 
 Aktifkan di Firebase Console:
 - **Authentication** → Sign-in method → Email/Password
 - **Firestore Database** → Buat database (mode production)
+- Deploy `firestore.rules` dan `firestore.indexes.json` yang sudah ada di root repo ke project Firebase Anda (`firebase deploy --only firestore` jika pakai Firebase CLI, atau paste manual via Console → Firestore → Rules)
 
 ### Monitoring Error
 
 Error di production dipantau via:
-- **Vercel Functions Logs** — tersedia di dashboard Vercel → project → Functions
+- **Vercel Functions Logs** — dashboard Vercel → project → Functions
 - **Firebase Console** → Firestore / Auth untuk error terkait database
 
-Sentry tidak digunakan karena membutuhkan langganan berbayar.
+Sentry sempat dipasang lalu dihapus (lihat changelog `v0.5.0`) karena membutuhkan langganan berbayar dan memperlambat build.
 
 ---
 
 ## Struktur Folder
 
 ```
-app/                    # Next.js App Router pages
-├── dashboard/          # Beranda & statistik ringkasan
-├── data/               # Tabel data DHKP + CRUD
-├── export-import/      # Ekspor/impor Excel
-├── pengaturan/         # Pengaturan desa & akun
-├── rekap/              # Rekap lunas/belum
-├── riwayat/            # Riwayat perubahan
-├── login/              # Halaman login
-├── error.tsx           # Error boundary global
-├── not-found.tsx       # Halaman 404
-├── offline/            # Halaman offline (PWA)
-└── globals.css         # Design tokens & CSS global
+app/                          # Next.js App Router — setiap folder = 1 route
+├── api/
+│   └── auth/session/         # API route: set/clear cookie sesi httpOnly (server-side)
+├── dashboard/                # Beranda & statistik ringkasan
+├── data/                     # Tabel data DHKP + CRUD
+├── export-import/            # Ekspor/impor Excel
+├── histori/                  # Daftar histori tanah + [nop]/ detail per NOP
+├── login/                    # Halaman login
+├── offline/                  # Halaman fallback saat offline (PWA)
+├── pengaturan/                # Pengaturan desa & akun
+├── peta-blok/                # Daftar blok + [blokId]/ peta interaktif per blok
+├── rekap/                    # Rekap lunas/belum + mode cetak
+├── riwayat/                  # Riwayat perubahan (changelog viewer)
+├── error.tsx                 # Error boundary global
+├── not-found.tsx             # Halaman 404
+├── layout.tsx                # Root layout (font, service worker register, theme)
+└── globals.css               # Seluruh CSS global, dikonsumsi lewat design tokens
 
 components/
-├── dhkp/               # Komponen spesifik DHKP (modal, tabel, form)
-├── export-import/      # Seksi ekspor & impor
-├── layout/             # AppShell, Header, Sidebar
-├── pengaturan/         # Seksi-seksi halaman pengaturan
-├── print/              # Template cetak DHKP & rekap
-└── ui/                 # Komponen UI generik (Button, Modal, Toast, dll.)
+├── dhkp/                     # Modal, tabel, form khusus data DHKP
+├── export-import/             # Seksi ekspor & impor (SeksiExport, SeksiImport)
+├── histori/                  # Form entri histori tanah
+├── layout/                   # AppShell, Header, Sidebar
+├── pengaturan/                # Seksi-seksi halaman pengaturan (Akun, InfoDesa, Kunci)
+├── peta-blok/                 # Form & popup pin peta blok
+├── print/                    # Template cetak DHKP & rekap
+├── shared/                   # Komponen lintas-halaman (mis. OfflineIndicator)
+└── ui/                        # Komponen UI generik (Button, Modal, Toast, Input, dll.)
 
-hooks/                  # React hooks (useAuth, useDHKP, useGlobalLock, useTheme)
-lib/                    # Utilitas & integrasi (auth, firestore, format, masking, env)
-types/                  # TypeScript interfaces, Zod schemas, type declarations
-public/                 # Assets statis, manifest PWA, service worker, ikon
+hooks/
+├── useAuth.ts                # State autentikasi Firebase
+├── useDHKP.ts                # Subscribe realtime data DHKP per tahun
+├── useGlobalLock.ts          # Subscribe status kunci data global
+├── useHistori.ts             # useHistoriList + useHistoriEntri (histori tanah)
+├── useIsOnline.ts            # Status koneksi browser (useSyncExternalStore)
+├── useNetworkStatus.ts       # Status jaringan untuk keperluan lain di UI
+├── usePetaBlok.ts            # usePetaBlokList + usePetaPin (peta blok)
+├── useTheme.ts                # Dark/light mode (useSyncExternalStore)
+└── useToggleLock.ts          # Logic toggle kunci bersama (dipakai Header & SeksiKunci)
+
+lib/
+├── auth.ts                   # Login/logout/persist user, kredensial tersimpan
+├── changelog.ts               # CRUD changelog Firestore
+├── env.ts                    # Validasi environment variables (Zod)
+├── firebase.ts                # Inisialisasi Firebase app + Firestore offline persistence
+├── firestore.ts               # Semua fungsi CRUD & subscribe Firestore (DHKP, peta blok, histori)
+├── format.ts                  # Format angka, tanggal, waktu relatif — bahasa Indonesia
+├── imageCompress.ts           # Kompresi gambar sebelum disimpan ke Firestore (peta blok)
+├── logger.ts                  # Logger sederhana (silent di production, console di development)
+├── masking.ts                  # maskNOP() dan maskNomorInduk()
+├── permissions.ts             # hasMinRole(), canAccess() — disiapkan untuk multi-role, belum dipakai runtime
+└── routes.ts                  # Daftar path publik vs terproteksi, dipakai proxy.ts
+
+types/
+├── index.ts                  # Semua TypeScript interfaces & types domain
+├── dhkp.schema.ts             # Zod schema recordFormSchema + type RecordFormData
+├── firebase.d.ts              # Type declaration tambahan untuk Firebase
+└── lucide.d.ts                # Type declaration untuk Lucide React
+
+tokens/                        # Design tokens — satu sumber kebenaran visual
+├── colors.ts
+├── spacing.ts
+├── typography.ts
+├── z-index.ts
+├── meta.ts
+└── index.ts
+
+public/
+├── icons/                    # 8 ukuran ikon PWA (72–512px)
+├── manifest.json               # PWA manifest
+├── sw.template.js              # Template service worker — YANG di-commit ke git
+├── sw.js                       # Hasil generate saat build (BUKAN di-commit — lihat .gitignore)
+└── [favicon & file lainnya]
+
+scripts/
+└── inject-sw-hash.mjs         # Prebuild script: generate sw.js dari sw.template.js dengan hash unik
+
+Root:
+├── proxy.ts                   # Next.js Middleware — proteksi route via cookie sesi (nama file wajib "proxy.ts" per Next.js 16)
+├── firestore.rules            # Firestore Security Rules — WAJIB di-deploy ke Firebase Console
+├── firestore.indexes.json     # Index Firestore untuk query kompleks
+├── next.config.ts             # Config Next.js + security headers lengkap
+├── tailwind.config.js          # Config Tailwind, extend dari tokens/
+├── tsconfig.json               # strict: true
+├── vercel.json                  # Config build Vercel
+└── .env.local.example          # Template environment variables
 ```
 
 ---
@@ -132,12 +219,12 @@ public/                 # Assets statis, manifest PWA, service worker, ikon
 
 ```bash
 npm run dev       # Development server (Turbopack)
-npm run build     # Build production
+npm run build     # Build production (menjalankan prebuild otomatis)
 npm run start     # Jalankan production build lokal
-npm run lint      # ESLint check
-npm test          # Unit tests (Vitest)
-npm run coverage  # Test coverage report
+npm run lint      # ESLint check — WAJIB nol error sebelum rilis
 ```
+
+Tidak ada script `test`/`coverage` — lihat catatan di [Tech Stack](#tech-stack) soal penghapusan Vitest.
 
 ---
 
@@ -148,25 +235,49 @@ npm run coverage  # Test coverage report
 Repository terhubung ke Vercel dengan auto-deploy dari branch `main`:
 
 1. Push ke `main` → Vercel otomatis build & deploy
-2. Pastikan **Environment Variables** sudah diisi di Vercel Dashboard (Project → Settings → Environment Variables)
-3. URL production: [https://dhkp-desa.vercel.app](https://dhkp-desa.vercel.app)
+2. Pastikan **Environment Variables** sudah diisi di Vercel Dashboard (Project → Settings → Environment Variables) — 6 variabel Firebase yang sama seperti `.env.local`
+3. URL production: `https://dhkp-desa.vercel.app` *(sesuaikan dengan domain project Vercel Anda yang sebenarnya)*
 
-### Manual (Windows)
+### Manual
 
-```bat
-deploy.bat
+Tidak ada script deploy otomatis (`deploy.bat` sengaja dihapus dari proyek — lihat changelog `v0.4.0`, alasan: workflow Git manual lebih transparan untuk tim kecil). Alur manual:
+
+```bash
+git add .
+git commit -m "pesan commit"
+git push
 ```
 
-Script ini menjalankan `git add`, `git commit`, dan `git push` ke GitHub, yang kemudian memicu auto-deploy Vercel.
+Push ke `main` akan otomatis memicu build & deploy di Vercel.
 
 ---
 
 ## Catatan Keamanan
 
-- **Jangan commit `.env.local`** — sudah ada di `.gitignore`
-- NOP (Nomor Objek Pajak) dan Nomor Induk di-mask di tampilan tabel — hanya tampil sebagian
-- Firestore security rules harus dikonfigurasi di Firebase Console untuk membatasi akses berdasarkan UID
-- Password tidak pernah disimpan di localStorage — hanya Firebase Auth token
+- **Jangan commit `.env.local`** — sudah dikecualikan via `.gitignore`
+- NOP (Nomor Objek Pajak) dan Nomor Induk di-mask di tampilan tabel — hanya tampil sebagian, dengan toggle mata untuk melihat penuh
+- **`firestore.rules` wajib di-deploy** ke Firebase Console — tanpa ini, database Anda terbuka untuk siapa saja yang tahu Project ID
+- Semua koleksi Firestore mensyaratkan `request.auth != null`; dokumen `changelog` bersifat append-only (tidak bisa di-update/delete) dan field `createdAt` immutable
+- Password tidak pernah disimpan di localStorage — hanya Firebase Auth token via `browserLocalPersistence`
+- Sesi login memakai cookie `httpOnly` (di-set lewat `app/api/auth/session/route.ts`, bukan `document.cookie` langsung), dengan flag `Secure` aktif otomatis di production HTTPS dan `sameSite: 'lax'`
+- Header keamanan lengkap (`CSP`, `X-Frame-Options`, `HSTS`, dll.) diterapkan lewat `next.config.ts` ke semua route
+
+---
+
+## Standar Kode & Design System
+
+Panduan ini berlaku untuk semua kontribusi kode di proyek ini, agar konsisten dari sesi ke sesi maupun antar developer.
+
+- **Semua nilai visual (warna, spacing, tipografi, z-index) HARUS berasal dari `tokens/` / CSS custom properties** (`var(--c-*)`, `var(--sp-*)`, `var(--text-*)`, dll). Tidak boleh ada nilai hardcode baru. Pengecualian yang sudah disahkan: warna cetak di `PrintDHKP.tsx` (konteks print butuh kontrol presisi, dijustifikasi di kode).
+- **Tidak ada emoji di UI** — semua ikon lewat Lucide React.
+- **Istilah UI berbahasa Indonesia non-teknikal**: "Beranda" (bukan "Dashboard"), "Unggah" (bukan "Upload"), "cadangan" (bukan "backup"), "Unduh" (bukan "Download"), "data" (bukan "record").
+- **Format tanggal Indonesia**: gunakan fungsi dari `lib/format.ts` (`formatTanggal`, `formatTimestamp`, dll.) — jangan format tanggal secara manual/inline di komponen.
+- **TypeScript strict mode aktif** — semua PR harus lolos `tsc --noEmit` tanpa error.
+- **Touch target minimum 48×48px** untuk semua elemen interaktif (standar aksesibilitas untuk pengguna lanjut usia).
+- **Versioning: SemVer murni (`MAJOR.MINOR.PATCH`)**:
+  - **PATCH** — bug fix, upgrade dependency non-breaking, perbaikan dokumentasi, tanpa perubahan perilaku yang disengaja bagi pengguna
+  - **MINOR** — fitur baru yang backward-compatible
+  - **MAJOR** — breaking change (perubahan skema data, penghapusan fitur, perubahan alur kerja pengguna)
 
 ---
 
@@ -180,3 +291,221 @@ Script ini menjalankan `git add`, `git commit`, dan `git push` ke GitHub, yang k
 ## Lisensi
 
 Proprietary — Pemerintah Desa Karang Sengon, Kecamatan Klabang, Kabupaten Bondowoso.
+
+---
+
+## Riwayat Perubahan
+
+Format mengikuti [Semantic Versioning](https://semver.org/lang/id/): `MAJOR.MINOR.PATCH`.
+
+### v1.0.2 — 2026-08-12
+**Scope: Perbaikan 20 dari 21 kerentanan `npm audit` yang tercatat belum selesai di `v1.0.1`**
+
+#### 🟠 Firebase SDK diupgrade — menyelesaikan 20 kerentanan
+- `package.json`: `firebase` `^10.14.1` → `^12.17.1` (lompat 2 versi major)
+- **Alasan lompat langsung ke v12** (bukan v11 dulu): riset breaking changes resmi Firebase JS SDK menunjukkan satu-satunya breaking change tercatat antara v10–v12 khusus modul **AI Logic** (`functionCallingHandler`, Live API) — fitur yang sama sekali tidak dipakai proyek ini (proyek hanya inisialisasi Firestore + Auth). Tidak ada breaking change tercatat untuk API yang dipakai kode (`initializeFirestore`, `persistentLocalCache`, `persistentMultipleTabManager`, `browserLocalPersistence`, `onSnapshot`)
+- **Verifikasi sebelum dianggap selesai**: typecheck (0 error), ESLint (0 error, warning tidak bertambah), production build (15 route sukses), SSR seluruh route utama (200, tanpa error Firebase di log), dan pengecekan langsung bundle JS client-side untuk memastikan fungsi Firestore ter-compile benar — bukan hanya mengandalkan riset breaking-changes
+- **Hasil**: seluruh 20 kerentanan yang sebelumnya bersumber dari `undici` (dependency HTTP internal Firebase — 4 advisory: random values tidak cukup acak, unbounded decompression, DoS via sertifikat rusak, parser crash lewat WebSocket) hilang total setelah upgrade
+
+#### 🟡 `xlsx@0.18.5` — kerentanan disengaja TIDAK diperbaiki, didokumentasikan sebagai keputusan sadar
+- **Temuan**: SheetJS (pembuat `xlsx`) berhenti publikasi ke npm registry sejak 2022 akibat sengketa dengan npm. Versi yang memperbaiki 2 CVE ini (Prototype Pollution — `GHSA-4r6h-8v6p-xvw6`, fix di `≥0.19.3`; ReDoS — `GHSA-5pgg-2g8v-p4x9`, fix di `≥0.20.2`) **hanya didistribusikan lewat CDN resmi mereka** (`cdn.sheetjs.com`), bukan npm registry biasa
+- **Tiga opsi yang dipertimbangkan**:
+  1. Install dari tarball CDN resmi (`npm install https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`) — menghilangkan CVE tanpa perlu ubah kode (API sama), namun risikonya tidak bisa diverifikasi penuh: instalasi dari domain non-npm-registry saat build production (Vercel) berpotensi diblokir kebijakan platform, dengan konsekuensi build gagal total — bukan cuma fitur Excel yang terdampak
+  2. **(Dipilih)** Biarkan versi saat ini — risiko nyata tapi terbatas: kedua CVE dipicu lewat `XLSX.read()` yang memang dipanggil terhadap file yang diunggah di fitur Import (`components/export-import/SeksiImport.tsx`), namun vector ini butuh akses login sebagai operator desa terlebih dulu — bukan celah yang bisa dieksploitasi publik/anonim
+  3. Ganti library total ke `exceljs` — ditolak karena di luar skala perbaikan kerentanan; butuh menulis ulang `SeksiImport.tsx` dan `SeksiExport.tsx` dengan API berbeda total, dengan risiko regresi pada fitur Excel yang sudah production-stable
+- **Status**: `xlsx@0.18.5` tetap dipakai. `npm audit` akan terus melaporkan 1 kerentanan high-severity ini sampai ada keputusan untuk mengambil salah satu dari 3 opsi di atas, atau sampai ada rilis npm registry resmi baru dari SheetJS (kemungkinan kecil berdasarkan histori sejak 2022)
+
+---
+
+### v1.0.1 — 2026-08-12
+
+**Scope: Audit menyeluruh (typecheck, lint, integration, security, build), perbaikan 13 error ESLint, upgrade Next.js, konsolidasi dokumentasi**
+
+#### Audit yang dijalankan
+- ✅ **TypeScript typecheck** — 0 error, strict mode
+- ✅ **ESLint** — 13 error diperbaiki (detail di bawah), 21→15 peringatan sisa (tidak diminta untuk diperbaiki sesi ini)
+- ⏭️ **Unit/Vitest** — dilewati; test suite sudah dihapus dari proyek sejak sebelum sesi ini (lihat `v0.5.0`)
+- ✅ **Integration/API** — 5 skenario diverifikasi manual terhadap `app/api/auth/session/route.ts` dan `proxy.ts`: redirect tanpa sesi, akses halaman publik, set cookie, akses halaman terproteksi dengan cookie, hapus cookie — semua lolos
+- ✅ **Firebase Rules** — audit statis: seluruh path koleksi dan field yang dipakai `lib/firestore.ts` & `lib/changelog.ts` dicocokkan manual terhadap `firestore.rules`, semua konsisten. Emulator live tidak bisa dijalankan karena keterbatasan jaringan lingkungan audit (bukan masalah proyek)
+- ⏭️ **E2E/Playwright** — dilewati; tidak ada test E2E di proyek ini, dan browser Playwright tidak bisa diunduh karena keterbatasan jaringan lingkungan audit
+- ✅ **Security scan (`npm audit`)** — 21 kerentanan ditemukan, seluruhnya berasal dari `firebase@10.14.1` (termasuk modul Realtime Database yang **tidak dipakai** proyek ini — hanya Firestore + Auth yang diinisialisasi) dan `xlsx@0.18.5` (tidak ada fix tersedia dari upstream). **Belum diperbaiki di rilis ini** atas permintaan eksplisit — berisiko breaking change karena perlu upgrade Firebase SDK 2 versi major (v10→v12). *(Diperbaiki di `v1.0.2` — lihat di bawah)*
+- ✅ **Production build & smoke test** — build sukses, 15 route ter-generate benar, seluruh route utama diverifikasi mengembalikan status HTTP yang benar
+
+#### 🟠 Next.js diupgrade
+- `package.json`: `next` `^16.2.4` → `^16.3.0`, `eslint-config-next` `16.2.4` → `16.3.0` (disamakan untuk mencegah drift rule ESLint terhadap versi core)
+- Diverifikasi: typecheck, lint, dan production build seluruhnya tetap bersih setelah upgrade
+
+#### 🔴 13 Error ESLint `react-hooks/set-state-in-effect` diperbaiki
+
+Rule ini baru aktif otomatis sejak `eslint-config-next@16.2.4`; pola `setState` sinkron di awal `useEffect` yang di-flag sudah ada sejak sebelum sesi ini, bukan regresi baru.
+
+- **`app/login/page.tsx`** — pre-fill kredensial tersimpan: diganti dari `useEffect` + `setState` menjadi lazy `useState(() => ...)` initializer (baca sekali saat mount, localStorage tidak berubah dari luar sehingga aman tanpa `useSyncExternalStore`)
+- **`app/riwayat/page.tsx`** — fetch awal saat mount kini memanggil `getChangelog()` langsung, bukan lewat wrapper `fetchData()` yang memanggil `setLoading(true)` sinkron
+- **`app/rekap/page.tsx`** — `loading` diubah dari `useState` terpisah menjadi *derived state* (`loadedTahun !== tahun`); ditambahkan juga `cancelled` guard untuk mencegah race condition saat pengguna mengganti tahun dengan cepat
+- **`hooks/useDHKP.ts`** — pola derived-state yang sama (`loadedTahun !== tahun`), disesuaikan untuk semantik `onSnapshot` realtime yang bisa emit berkali-kali
+- **`hooks/useHistori.ts`** (`useHistoriEntri`) — `loading` di-derive dari `nop !== null && loadedNop !== nop`; cabang `nop === null` tidak lagi memicu subscription/setState sama sekali
+- **`hooks/usePetaBlok.ts`** (`usePetaPin`) — pola identik dengan `useHistoriEntri`
+- **`app/peta-blok/[blokId]/page.tsx`** — `imgLoading` diubah menjadi derived state (`imgLoadedFor !== blokId`)
+- **`components/shared/offline-indicator.tsx`** — ditambahkan `useRef` untuk mendeteksi *transisi* offline→online (bukan sekadar state sesaat) — sekaligus menjadikan logikanya lebih akurat terhadap re-render yang tidak terkait perubahan koneksi
+- **`components/dhkp/RecordModal.tsx`** — reset form saat modal dibuka dipindah dari `useEffect` ke pola resmi React "adjusting state during render" (deteksi transisi `open: false→true` langsung di badan komponen). **Catatan perilaku**: form kini tidak lagi ter-reset otomatis jika `maxNomor` berubah *setelah* modal mode-tambah sudah terbuka (mis. operator lain menambah data dari perangkat lain bersamaan) — sebelumnya perilaku ini ada tapi berisiko menimpa isian form yang sedang diketik pengguna; perilaku baru dianggap lebih aman, namun perlu diketahui jika ada ekspektasi berbeda
+- **`hooks/useTheme.ts`** dan **`hooks/useIsOnline.ts`** — awalnya dicoba dengan lazy initializer (seperti `login/page.tsx`), namun pendekatan ini **berisiko hydration mismatch** karena nilai `navigator.onLine`/`localStorage` bisa berbeda antara render server (selalu default) dan render client pertama. Diperbaiki dengan **`useSyncExternalStore`** — API React yang memang didesain untuk membaca state dari sistem eksternal (browser API, localStorage) secara hydration-safe, sekaligus menghilangkan kebutuhan `setState` di `useEffect` sama sekali
+- **`scripts/inject-sw-hash.js` → `scripts/inject-sw-hash.mjs`** — dikonversi dari CommonJS (`require`) ke ESM (`import`), termasuk penyesuaian `__dirname` (tidak tersedia native di ESM, digantikan `fileURLToPath(import.meta.url)`). File di-rename ke `.mjs` (bukan menambah `"type": "module"` ke `package.json`) untuk menghindari breaking `tailwind.config.js` dan `postcss.config.js` yang masih CommonJS murni. `package.json` script `prebuild` diperbarui mengikuti nama file baru
+
+#### 📄 Konsolidasi dokumentasi
+- **`README.md` dijadikan satu-satunya sumber kebenaran dokumentasi.** Sebelumnya ada 3 file (`README.md`, `CHANGES.md`, `readme-dhkp-fix-3.md`) dengan isi yang saling tumpang tindih dan sebagian sudah usang
+- **`CHANGES.md` dihapus** — seluruh isinya (log Fase 1 s/d "Audit Fix v5") dipindahkan ke bagian [Riwayat Perubahan](#riwayat-perubahan) ini, dengan penomoran ulang mengikuti SemVer murni (`v0.1.0` s/d `v0.5.0` di bawah)
+- **`readme-dhkp-fix-3.md` dihapus** — file ini murni tracker proses kerja per-sesi (checklist, instruksi kerja untuk sesi chat berikutnya), bukan dokumentasi produk. Seluruh substansinya (22 isu yang diperbaiki di Fase 1–4) sudah tercakup lebih detail di log `v0.1.0`–`v0.4.0` di bawah
+- **Struktur folder di README disinkronkan penuh dengan kode aktual** — sebelumnya tidak menyebut `app/api/`, `app/histori/`, `app/peta-blok/`, `components/histori/`, `components/peta-blok/`, `components/shared/`, `lib/permissions.ts`, `lib/logger.ts`, `lib/routes.ts`, `lib/imageCompress.ts`, `hooks/useHistori.ts`, `hooks/usePetaBlok.ts`, `hooks/useNetworkStatus.ts`, `hooks/useToggleLock.ts`, dan `tokens/`
+- **Tabel tech stack diperbaiki** — sebelumnya masih mencantumkan Vitest sebagai bagian tech stack aktif dan script `npm test`/`npm run coverage` di bagian Scripts, padahal keduanya sudah dihapus total dari proyek
+- **`.env.local.example` dibuat** — sebelumnya direferensikan di README namun file-nya tidak ada di proyek; sekarang dibuat sesuai 6 variabel yang divalidasi `lib/env.ts`
+- **Klaim `deploy.bat` diperbaiki** — README sebelumnya masih memberi instruksi menjalankan `deploy.bat`, padahal file ini sudah sengaja dihapus sejak `v0.4.0` (F6); bagian Deploy sekarang mencerminkan alur Git manual yang sebenarnya berlaku
+- **Ditambahkan bagian [Standar Kode & Design System](#standar-kode--design-system)** — merangkum aturan yang sebelumnya hanya tersebar sebagai catatan informal di `readme-dhkp-fix-3.md` (baris "CATATAN PENTING"), sekarang jadi rujukan permanen untuk kontribusi ke depan
+- **Ditambahkan entri `v0.6.0`** di bawah — mendokumentasikan fitur Peta Blok dan Histori Tanah yang sebelumnya tidak tercatat sama sekali di riwayat perubahan manapun, walau sudah ada di kode sejak sebelum sesi audit ini
+
+---
+
+### v0.6.0 — *(tanggal tidak tercatat di riwayat sebelumnya — didokumentasikan retroaktif saat audit v1.0.1)*
+**Scope: Fitur Peta Blok dan Histori Tanah**
+
+> Fitur-fitur ini sudah ada di kode saat audit `v1.0.1` dimulai, namun tidak pernah tercatat di `CHANGES.md` sebelumnya. Dicatat di sini berdasarkan kode aktual, tanpa detail tanggal/urutan kerja asli yang sudah tidak terlacak.
+
+#### Peta Blok
+- `app/peta-blok/page.tsx` (BARU): daftar blok wilayah
+- `app/peta-blok/[blokId]/page.tsx` (BARU): peta interaktif per blok — gambar latar + pin lokasi objek pajak
+- `components/peta-blok/PinForm.tsx`, `PinPopup.tsx` (BARU): form tambah/edit pin, popup detail pin
+- `hooks/usePetaBlok.ts` (BARU): `usePetaBlokList` (daftar blok) + `usePetaPin` (pin dalam satu blok, realtime subscribe)
+- `lib/imageCompress.ts` (BARU): kompresi gambar sebelum disimpan sebagai base64 ke subcollection Firestore
+- Firestore: koleksi `petaBlok/{blokId}` + subcollection `pins`, sudah tercakup di `firestore.rules`
+
+#### Histori Tanah
+- `app/histori/page.tsx` (BARU): daftar histori tanah per NOP
+- `app/histori/[nop]/page.tsx` (BARU): detail entri histori satu NOP — timeline transfer kepemilikan, dengan cetak PDF
+- `components/histori/HistoriEntriForm.tsx` (BARU): form tambah/edit entri histori (jenis transfer, luas, pemilik lama/baru)
+- `hooks/useHistori.ts` (BARU): `useHistoriList` (daftar NOP dengan histori) + `useHistoriEntri` (entri dalam satu NOP, realtime subscribe)
+- Firestore: koleksi `historiTanah/{nop}` + subcollection `entri`, sudah tercakup di `firestore.rules`
+
+---
+
+### v0.5.0 — 2026-05-16
+*(sebelumnya tercatat sebagai "Audit Fix v5" di `CHANGES.md`)*
+**Scope: 15 temuan dari Audit Penuh v5 — bug aktif, inkonsistensi arsitektur, kualitas kode**
+
+#### 🔴 Bug aktif
+- **CSP script-src** — `next.config.ts`: tambah `https://va.vercel-scripts.com` ke `script-src`. Sebelumnya hanya ada di `connect-src` sehingga Vercel Analytics & Speed Insights diam-diam tidak berfungsi di production
+- **OfflineIndicator** — `components/shared/offline-indicator.tsx`: pesan offline diperbaiki dari "data akan tersimpan saat online kembali" (tidak akurat — Firestore online-only) menjadi "simpan data ditangguhkan hingga koneksi pulih". Warna diubah dari hex literal ke CSS var. z-index disesuaikan ke hierarki baru
+- **z-index konsisten** — token di `tokens/z-index.ts` sudah ada tapi tidak pernah dipakai; sekarang seluruh komponen (Header, Sidebar, offline-indicator, ColumnToggle, ImportPreviewModal, UserDropdown, Modal, Toast) memakai token dengan hierarki jelas
+- **Header** — hapus import `User` yang tidak dipakai dari lucide-react
+
+#### 🟠 Inkonsistensi arsitektur
+- Header dikonsolidasikan ke `next.config.ts` saja, blok `"headers"` di `vercel.json` dihapus (mencegah duplikasi/konflik)
+- Dead prop `allRecords` dihapus dari `RecordTable`
+- Dead prop `pageTitle` dihapus dari `AppShell` dan 7 halaman yang memakainya
+- Baris artefak `-e` dibersihkan dari `.gitignore`
+
+#### 🟡 Kualitas kode
+- Komentar diperkuat di `lib/format.ts` (`formatWaktuRelatif`) dan `lib/permissions.ts` (status "belum dipakai runtime")
+- `SeksiKunci.tsx`: dialog konfirmasi dihapus, tombol langsung memanggil `toggleLock` — konsisten dengan Header
+- `app/globals.css`: `@tailwind base/components/utilities` (v3) diganti `@import "tailwindcss"` (sintaks resmi v4)
+
+---
+
+### v0.4.0 — 2026-05-14
+*(sebelumnya tercatat sebagai "Audit Fix v4")*
+**Scope: Semua temuan dari Audit Prompt Desa v4.0.0**
+
+#### 🔴 Kritis
+- **Cookie sesi httpOnly** — `app/api/auth/session/route.ts` (BARU): API route server-side untuk set/clear cookie. `lib/auth.ts` diubah memanggil endpoint ini, bukan `document.cookie` langsung. Cookie: `httpOnly=true`, `secure=true` (production), `sameSite='lax'`
+- `.input-field`/`.select-field`: `outline: none` diganti `outline: 2px solid transparent` + `outline-offset` — fokus tetap terlihat via box-shadow, aksesibilitas keyboard dipulihkan
+- `tsconfig.json` paths dikonfirmasi sudah benar (`"@/*": ["./*"]`), tidak ada perubahan diperlukan
+
+#### 🟠 Penting
+- `lib/permissions.ts` (BARU): `hasMinRole()`, `canAccess()`, type `RoleDHKP`, `ROLE_HIERARCHY`
+- `public/sw.template.js` + `scripts/inject-sw-hash.js` dikonfirmasi sudah berfungsi
+- `components/shared/offline-indicator.tsx` (BARU): banner sticky top saat offline/koneksi pulih, dipasang di `AppShell`
+- `SeksiImport.tsx`: `(diff as any)[f]` diganti `(diff as Record<keyof DHKPRecord, unknown>)[f]` — hilangkan `any` tanpa justifikasi
+- `html { overflow-x: hidden }` + `body { max-width: 100vw }` — cegah horizontal scroll di mobile
+
+#### 🟡 Perlu fix
+- `tailwind.config.js`: extend lengkap dengan semua design tokens
+- `tokens/` folder dibuat: `colors.ts`, `typography.ts`, `spacing.ts`, `z-index.ts`, `meta.ts`, `index.ts` — satu sumber kebenaran design system
+- `vitest.setup.ts`: mock lengkap untuk `next/navigation`, `next/image`, `@/lib/firebase`, `@/lib/auth`, `@/lib/logger`, `@/lib/firestore` *(dihapus di sesi kemudian — lihat `v1.0.1`)*
+- Cookie sesi: `sameSite: 'lax'` — link dari WhatsApp/email tidak lagi minta login ulang
+- `aria-label` ditambahkan ke tombol close Toast, ColumnToggle, ImportPreviewModal, tombol lock Header
+- **`deploy.bat` dihapus dari proyek**; `.gitignore` menambahkan `deploy.bat` dan `deploy.sh`
+
+#### 🔵 Saran
+- Script anti-FOUC di `app/layout.tsx` kini juga cek `window.matchMedia('(prefers-color-scheme: dark)')` sebagai fallback first-visit
+- `hooks/useToggleLock.ts` (BARU): eliminasi duplikasi logic antara Header dan SeksiKunci
+- `.env.example` di-rename menjadi `.env.local.example` (sesuai konvensi Next.js) *(catatan: file ini kemudian hilang dari proyek sebelum audit `v1.0.1` — sudah dibuat ulang)*
+
+---
+
+### v0.3.0 — 2026-05-10
+*(sebelumnya tercatat sebagai "Audit Fix" tanpa nomor versi)*
+**Scope: Perbaikan keamanan, aksesibilitas, performa offline, dan kualitas kode**
+
+#### 🔴 Kritis
+- **Security Headers HTTP** — `next.config.ts`: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`, `Content-Security-Policy` (disesuaikan Firebase + Vercel Analytics), diterapkan ke semua route
+- **`firestore.rules`** (BARU): rules per koleksi (`dhkp/{tahun}/records`, `settings`, `changelog`), semua mensyaratkan `request.auth != null`, `changelog` append-only, `createdAt` immutable
+- **Cookie flag `Secure`** — `lib/auth.ts`: fungsi `isHttps()` baru, cookie sesi menyertakan `Secure` kondisional (aktif di production HTTPS)
+
+#### 🟠 Penting
+- **Firestore offline persistence** — `lib/firebase.ts`: `getFirestore()` diganti `initializeFirestore()` dengan `persistentLocalCache` + `persistentMultipleTabManager()` — data tersimpan di IndexedDB, sync otomatis saat online
+- Halaman login: `outline: none` inline dihapus dari input, diganti class `.login-input` dengan focus state eksplisit; `<img>` diganti `next/image`
+- Komentar `// reason:` ditambahkan sebelum `any` di `SeksiImport.tsx`
+- `formatVal` di halaman riwayat sekarang pakai `formatRupiah` dari `lib/format.ts` — konsisten dengan halaman lain
+
+#### 🟡 Perlu fix
+- Import path test file diperbaiki ke alias `@/lib/...` *(test file ini sudah dihapus — lihat `v1.0.1`)*
+- `.select-field:focus` mendapat `box-shadow` — konsisten dengan `.input-field:focus`
+
+#### 🔵 Saran
+- **Sentry dihapus** — `withSentryConfig`, config client/server/edge, dan dependency `@sentry/nextjs` seluruhnya dibuang (berbayar, memperlambat build)
+- Skip link aksesibilitas ditambahkan di `AppShell` (`Langsung ke konten`)
+- `manifest.json`: tambah `"lang": "id"` dan `"categories": ["government", "productivity"]`
+
+---
+
+### v0.2.0 — 2026-05-04
+*(sebelumnya tercatat sebagai "Fase 4")*
+**Scope: Dokumentasi, Dependencies, Monitoring, Testing**
+
+- README.md dan CHANGES.md pertama kali dibuat *(sekarang digabung — lihat `v1.0.1`)*
+- Paket `xlsx ^0.18.5` dikonfirmasi sudah versi stabil terbaru saat itu
+- Sentry (`@sentry/nextjs`) dipasang lengkap dengan config client/server/edge *(dihapus kembali di `v0.3.0`)*
+- Vitest + Testing Library dipasang: `vitest.config.ts`, `vitest.setup.ts`, `lib/__tests__/format.test.ts` (20 kasus), `lib/__tests__/masking.test.ts` (12 kasus), script `test`/`coverage` di `package.json` *(seluruhnya dihapus sebelum audit `v1.0.1` — alasan tidak tercatat di riwayat mana pun, kemungkinan konflik build TypeScript berdasarkan konteks eksternal proyek)*
+
+---
+
+### v0.1.0 — 2026-05-03 s/d 2026-05-04
+*(sebelumnya tercatat sebagai "Fase 1", "Fase 2", "Fase 3")*
+**Scope: Baseline keamanan, aksesibilitas, dan kualitas kode dari audit awal**
+
+#### Fase 1 — Keamanan Kritis, Masking, Touch Target, Print, Font, TypeScript Strict
+- Password plain-text di localStorage dihapus, diganti `browserLocalPersistence` dari Firebase Auth
+- `lib/masking.ts` (BARU): `maskNOP()`, `maskNomorInduk()`, diterapkan di `RecordTable` dan preview impor
+- Touch target minimum 48px untuk semua tombol
+- Print stylesheet komprehensif (`@media print`) ditambahkan
+- Font size minimum dinaikkan (`--text-xs: 12px` → `13px`)
+- `tsconfig.json`: `strict: false` → `strict: true`, seluruh error TypeScript yang muncul diperbaiki
+- `.env.example` (BARU) ditambahkan, `.gitignore` dipastikan mengecualikan `.env.local`
+
+#### Fase 2 — Format Tanggal, Istilah UI, Error Pages, Env Validation, Font, Focus
+- `lib/format.ts` di-refactor total: `formatTanggal`, `formatTanggalPendek`, `formatTanggalResmi`, `formatTahunBulan`, `formatTimestamp`, `formatWaktuRelatif`, `todayISO`
+- Istilah UI diganti ke bahasa Indonesia non-teknikal ("Dashboard"→"Beranda", "Upload"→"Unggah", dst.)
+- `app/error.tsx`, `app/not-found.tsx`, `app/offline/page.tsx` (BARU)
+- `lib/env.ts` (BARU): validasi Zod untuk 6 env var Firebase
+- Font subsets: `['latin']` → `['latin', 'latin-ext']` — dukung karakter Indonesia
+- `:focus-visible` custom ditambahkan di `globals.css`
+
+#### Fase 3 — Form Validation, Refactor File Besar, Kontras Warna, Jarak Tombol
+- `types/dhkp.schema.ts` (BARU): Zod schema `recordFormSchema`, diterapkan menggantikan validasi manual di `RecordModal`
+- File besar dipecah: `RecordModal.tsx` (355→~130 baris) + `RecordFormFields.tsx` (BARU); halaman pengaturan dan export-import juga dipecah menjadi komponen seksi
+- Kontras warna teks diaudit dan diperbaiki untuk lolos WCAG AA
+- Jarak antar tombol aksi tabel mobile diperbesar ke 8px
+
+---
+
+### v0.0.0 — Baseline
+- Versi awal sebelum siklus perbaikan terdokumentasi dimulai
+- Next.js `^16.2.4`, React `^19.2.4`, Firebase `^10.14.1`, TypeScript `^5.9.3`, Tailwind `^4.2.4`

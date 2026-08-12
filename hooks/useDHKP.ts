@@ -6,13 +6,18 @@ import { DHKPRecord } from '@/types';
 
 export function useDHKP(tahun: number) {
   const [records, setRecords] = useState<DHKPRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  // loading di-derive dari tahun mana yang subscription-nya sudah pernah
+  // emit data, bukan useState terpisah yang di-set sinkron di body efek.
+  // subscribeDHKP bersifat realtime (onSnapshot) sehingga bisa emit
+  // berkali-kali untuk tahun yang sama — loadedTahun tetap benar karena
+  // hanya berubah saat tahun berpindah.
+  const [loadedTahun, setLoadedTahun] = useState<number | null>(null);
+  const loading = loadedTahun !== tahun;
 
   useEffect(() => {
-    setLoading(true);
     const unsub = subscribeDHKP(tahun, (data) => {
       setRecords(data);
-      setLoading(false);
+      setLoadedTahun(tahun);
     });
     return unsub;
   }, [tahun]);

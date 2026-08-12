@@ -31,7 +31,10 @@ export default function PetaBlokDetailPage() {
   const blok = bloks.find((b) => b.id === blokId);
 
   const [imgSrc,       setImgSrc]       = useState<string | null>(null);
-  const [imgLoading,   setImgLoading]   = useState(true);
+  // imgLoading di-derive dari blokId mana yang gambarnya sudah selesai
+  // di-fetch, bukan useState terpisah yang di-set sinkron di body efek.
+  const [imgLoadedFor, setImgLoadedFor] = useState<string | null>(null);
+  const imgLoading = imgLoadedFor !== blokId;
   const [uploading,    setUploading]    = useState(false);
   const [allRecords,   setAllRecords]   = useState<DHKPRecord[]>([]);
   const [selectedPin,  setSelectedPin]  = useState<PetaPin | null>(null);  // popup mode
@@ -46,8 +49,10 @@ export default function PetaBlokDetailPage() {
 
   // Load gambar & semua record DHKP
   useEffect(() => {
-    setImgLoading(true);
-    getPetaBlokImage(blokId).then((src) => { setImgSrc(src); setImgLoading(false); });
+    getPetaBlokImage(blokId).then((src) => {
+      setImgSrc(src);
+      setImgLoadedFor(blokId);
+    });
     getDHKP(tahun).then(setAllRecords);
   }, [blokId, tahun]);
 
