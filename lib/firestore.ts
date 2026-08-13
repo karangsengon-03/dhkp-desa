@@ -13,6 +13,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
+import { todayISO } from './format';
 import { DHKPRecord, GlobalLock, AppInfo, PetaBlok, PetaPin, HistoriTanah, HistoriEntri } from '@/types';
 
 // ── DHKP Records ────────────────────────────────────────────
@@ -57,6 +58,56 @@ export async function updateRecord(
 export async function deleteRecord(tahun: number, id: string): Promise<void> {
   const ref = doc(db, 'dhkp', String(tahun), 'records', id);
   await deleteDoc(ref);
+}
+
+/**
+ * Tandai lunas beberapa record sekaligus dalam satu operasi.
+ *
+ * Per record menulis: (1) update statusLunas+tanggalBayar+updatedAt pada
+ * dokumen record, (2) satu entri changelog audit trail — persis meniru
+ * updateRecord() + logChange() individual, tapi digabung jadi writeBatch
+ * agar atomic per chunk dan jauh lebih efisien daripada N request paralel.
+ *
+ * Setiap record menghabiskan ~3 slot operasi batch (update field,
+ * serverTimestamp transform dihitung terpisah, plus 1 create changelog),
+ * jadi dipecah per 150 record — margin aman jauh di bawah limit 500
+ * operasi/batch Firestore.
+ */
+export async function bulkMarkLunas(
+  tahun: number,
+  records: Pick<DHKPRecord, 'id' | 'namaWajibPajak' | 'statusLunas' | 'tanggalBayar'>[],
+  editedBy: string,
+): Promise<void> {
+  const CHUNK_SIZE = 150;
+  const tanggalBayar = todayISO();
+
+  for (let i = 0; i < records.length; i += CHUNK_SIZE) {
+    const chunk = records.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+
+    for (const record of chunk) {
+      const recordRef = doc(db, 'dhkp', String(tahun), 'records', record.id);
+      batch.update(recordRef, {
+        statusLunas: true,
+        tanggalBayar,
+        updatedAt: serverTimestamp(),
+      });
+
+      const changelogRef = doc(collection(db, 'changelog'));
+      batch.set(changelogRef, {
+        recordId: record.id,
+        tahun,
+        namaWajibPajak: record.namaWajibPajak,
+        editedBy,
+        field: 'Status Lunas (Massal)',
+        nilaiLama: record.statusLunas,
+        nilaiBaru: true,
+        editedAt: serverTimestamp(),
+      });
+    }
+
+    await batch.commit();
+  }
 }
 
 // ── Global Lock ──────────────────────────────────────────────

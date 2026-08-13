@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Plus, Search, Users, CheckCircle, XCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Search, Users, CheckCircle, XCircle, ChevronLeft, ChevronRight, CheckCheck, X } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/Button';
 import { useDHKP } from '@/hooks/useDHKP';
@@ -14,6 +14,7 @@ import { LockBanner } from '@/components/dhkp/LockBanner';
 import { RecordTable } from '@/components/dhkp/RecordTable';
 import { RecordModal } from '@/components/dhkp/RecordModal';
 import { DeleteConfirmModal } from '@/components/dhkp/DeleteConfirmModal';
+import { BulkMarkLunasModal } from '@/components/dhkp/BulkMarkLunasModal';
 import { useToast } from '@/components/ui/Toast';
 import { ColumnToggle, useVisibleCols } from '@/components/dhkp/ColumnToggle';
 
@@ -37,6 +38,11 @@ export default function DataPage() {
   const [editRecord, setEditRecord] = useState<DHKPRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DHKPRecord | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+
+  // Tandai Lunas Massal
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
 
   const { records, loading } = useDHKP(tahun);
   const lock = useGlobalLock();
@@ -99,6 +105,30 @@ export default function DataPage() {
     setDeleteTarget(r);
   }
 
+  function handleTahunChangeWithReset(y: number) {
+    handleTahunChange(y);
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  }
+
+  function handleToggleSelectionMode() {
+    setSelectionMode(prev => !prev);
+    setSelectedIds(new Set());
+  }
+
+  function handleToggleSelectRecord(id: string) {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
+  function handleBulkMarkDone() {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  }
+
   function handleCloseModal() {
     setModalOpen(false);
     // Reset editRecord setelah animasi tutup (150ms)
@@ -150,7 +180,7 @@ export default function DataPage() {
           className="input-field"
           style={{ width: 90, height: 40, flexShrink: 0, boxSizing: 'border-box' }}
           value={tahun}
-          onChange={e => handleTahunChange(Number(e.target.value))}
+          onChange={e => handleTahunChangeWithReset(Number(e.target.value))}
         >
           {TAHUN_LIST.map(y => <option key={y} value={y}>{y}</option>)}
         </select>
@@ -174,6 +204,66 @@ export default function DataPage() {
         </button>
         <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
       </div>
+
+      {/* Baris 2b: Tandai Lunas Massal — trigger, atau bar konteks saat mode seleksi aktif */}
+      {!selectionMode ? (
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+          <button
+            onClick={handleToggleSelectionMode}
+            disabled={isLocked || jumlahBelum === 0}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              height: 40, padding: '0 16px',
+              background: 'var(--c-surface)', color: 'var(--c-navy)',
+              border: '1.5px solid var(--c-navy)', borderRadius: 'var(--r-md)',
+              fontSize: 13, fontWeight: 600,
+              cursor: (isLocked || jumlahBelum === 0) ? 'not-allowed' : 'pointer',
+              opacity: (isLocked || jumlahBelum === 0) ? 0.4 : 1, whiteSpace: 'nowrap',
+            }}
+          >
+            <CheckCheck size={15} /> Tandai Lunas Massal
+          </button>
+        </div>
+      ) : (
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+          marginBottom: 10, padding: '8px 12px',
+          background: 'var(--c-navy-soft)', borderRadius: 'var(--r-md)',
+          border: '1px solid var(--c-navy)', flexWrap: 'wrap',
+        }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--c-navy)' }}>
+            {selectedIds.size > 0 ? `${selectedIds.size} dicentang` : 'Centang data di tabel'}
+          </span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button
+              onClick={() => setBulkModalOpen(true)}
+              disabled={selectedIds.size === 0}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 4,
+                height: 36, padding: '0 12px',
+                background: 'var(--c-navy)', color: 'var(--c-inv)',
+                border: 'none', borderRadius: 'var(--r-sm)',
+                fontSize: 12, fontWeight: 700,
+                cursor: selectedIds.size === 0 ? 'not-allowed' : 'pointer',
+                opacity: selectedIds.size === 0 ? 0.4 : 1, whiteSpace: 'nowrap',
+              }}
+            >
+              <CheckCheck size={13} /> Tandai Lunas
+            </button>
+            <button
+              onClick={handleToggleSelectionMode}
+              aria-label="Batal pilih"
+              style={{
+                width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: 'transparent', color: 'var(--c-navy)',
+                border: '1px solid var(--c-navy)', borderRadius: 'var(--r-sm)', cursor: 'pointer',
+              }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Baris 3: Semua + Lunas + Belum — center */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 16, justifyContent: 'center', flexWrap: 'nowrap', overflowX: 'auto' }}>
@@ -233,6 +323,9 @@ export default function DataPage() {
           totalPajakPage={totalPajakPage}
           totalPajakAll={totalPajakAll}
           visible={visible}
+          selectionMode={selectionMode}
+          selectedIds={selectedIds}
+          onToggleSelect={handleToggleSelectRecord}
         />
       )}
 
@@ -292,6 +385,15 @@ export default function DataPage() {
         loading={deleteLoading}
         onConfirm={handleConfirmDelete}
         onClose={() => setDeleteTarget(null)}
+      />
+      <BulkMarkLunasModal
+        open={bulkModalOpen}
+        onClose={() => setBulkModalOpen(false)}
+        records={records}
+        manualSelectedIds={selectedIds}
+        tahun={tahun}
+        currentUser={currentUser}
+        onDone={handleBulkMarkDone}
       />
     </AppShell>
   );

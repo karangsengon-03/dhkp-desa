@@ -1,6 +1,12 @@
 import type { NextConfig } from 'next';
+import packageJson from './package.json';
 
-// BUILD_HASH di-inject via scripts/inject-sw-hash.js (prebuild)
+// BUILD_HASH di-inject via scripts/inject-sw-hash.mjs (prebuild)
+// Versi aplikasi dibaca dari package.json satu kali di sini (build-time,
+// konteks Node.js — bukan bundle ke client) lalu di-expose lewat `env`
+// sebagai NEXT_PUBLIC_APP_VERSION. Ini SATU-SATUNYA sumber kebenaran versi
+// aplikasi: package.json → next.config.ts → seluruh UI. Mengubah versi
+// cukup di package.json, tidak perlu diubah manual di tempat lain.
 
 // ── Security Headers — standar wajib apps pemerintahan ──────────────────────
 // X-Frame-Options       : cegah clickjacking (embed di iframe situs lain)
@@ -37,6 +43,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   turbopack: {},
+
+  env: {
+    NEXT_PUBLIC_APP_VERSION: packageJson.version,
+  },
 
   async headers() {
     return [

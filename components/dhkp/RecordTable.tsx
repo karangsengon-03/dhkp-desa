@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Pencil, Trash2, FileX, Eye, EyeOff } from 'lucide-react';
 import { DHKPRecord, GlobalLock } from '@/types';
 import { Toggle } from '@/components/ui/Toggle';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { formatRupiah, formatTanggal, todayISO } from '@/lib/format';
 import { maskNOP, maskNomorInduk } from '@/lib/masking';
 import { updateRecord } from '@/lib/firestore';
@@ -24,6 +25,10 @@ interface RecordTableProps {
   totalPajakPage: number;
   totalPajakAll: number;
   visible: Set<ColKey>;
+  /** Mode seleksi aktif — kolom No berubah jadi checkbox (untuk Tandai Lunas Massal) */
+  selectionMode?: boolean;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (id: string) => void;
 }
 
 /** Style helper untuk TH — didefinisikan di luar komponen agar tidak jadi "component during render" */
@@ -46,6 +51,7 @@ export function RecordTable({
   records, tahun, lock, currentUser,
   onEdit, onDelete, currentPage, pageSize,
   totalPajakPage, totalPajakAll, visible,
+  selectionMode = false, selectedIds, onToggleSelect,
 }: RecordTableProps) {
   const { showToast } = useToast();
   const noColRef = useRef<HTMLTableCellElement>(null);
@@ -56,9 +62,26 @@ export function RecordTable({
     if (noColRef.current) {
       setNoColWidth(noColRef.current.getBoundingClientRect().width);
     }
-  }, [visible]); // re-measure jika kolom toggle berubah
+  }, [visible, selectionMode]); // re-measure jika kolom toggle atau mode seleksi berubah
   const isLocked = lock.isLocked;
   const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
+
+  // Hanya record BELUM lunas yang bisa dicentang (record lunas tidak ada gunanya ditandai ulang)
+  const selectableRecords = records.filter(r => !r.statusLunas);
+  const selectedOnPage = selectionMode && selectedIds
+    ? selectableRecords.filter(r => selectedIds.has(r.id)).length
+    : 0;
+  const allOnPageSelected = selectableRecords.length > 0 && selectedOnPage === selectableRecords.length;
+  const someOnPageSelected = selectedOnPage > 0 && !allOnPageSelected;
+
+  function handleSelectAllOnPage() {
+    if (!onToggleSelect) return;
+    if (allOnPageSelected) {
+      selectableRecords.forEach(r => onToggleSelect(r.id));
+    } else {
+      selectableRecords.forEach(r => { if (!selectedIds?.has(r.id)) onToggleSelect(r.id); });
+    }
+  }
 
   function toggleReveal(id: string) {
     setRevealedIds(prev => {
@@ -104,9 +127,15 @@ export function RecordTable({
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
-            {/* NO — sticky left + top langsung di th, bukan di thead */}
+            {/* NO — sticky left + top langsung di th, bukan di thead. Jadi checkbox "pilih semua" saat mode seleksi aktif */}
             <th ref={noColRef} style={{ ...thStyle(), position: 'sticky', top: 0, left: 0, zIndex: 40 }}>
-              <span style={{ display: 'flex', justifyContent: 'center' }}>No</span>
+              {selectionMode ? (
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  <Checkbox checked={allOnPageSelected} indeterminate={someOnPageSelected} onChange={handleSelectAllOnPage} disabled={selectableRecords.length === 0} />
+                </div>
+              ) : (
+                <span style={{ display: 'flex', justifyContent: 'center' }}>No</span>
+              )}
             </th>
             {/* Nama WP — sticky left + top, left = lebar aktual kolom NO */}
             {show('namaWajibPajak') && <th style={{ ...thStyle(), position: 'sticky', top: 0, left: noColWidth, zIndex: 39, minWidth: 140, boxShadow: '4px 0 8px rgba(0,0,0,0.35)' }}>Nama Wajib Pajak</th>}
@@ -134,9 +163,19 @@ export function RecordTable({
             return (
               <tr key={record.id} style={{ background: rowBg, borderBottom: '1px solid var(--c-border)' }}>
 
-                {/* No — sticky, zIndex 2 */}
+                {/* No — sticky, zIndex 2. Jadi checkbox per-baris saat mode seleksi aktif */}
                 <td style={{ padding: '0 12px', height: 52, textAlign: 'center', fontSize: 14, color: 'var(--c-t3)', fontWeight: 500, whiteSpace: 'nowrap', minWidth: 48, position: 'sticky', left: 0, background: rowBg, zIndex: 2 }}>
-                  {startIdx + idx + 1}
+                  {selectionMode ? (
+                    <div style={{ display: 'flex', justifyContent: 'center' }}>
+                      <Checkbox
+                        checked={Boolean(selectedIds?.has(record.id))}
+                        onChange={() => onToggleSelect?.(record.id)}
+                        disabled={isLunas}
+                      />
+                    </div>
+                  ) : (
+                    startIdx + idx + 1
+                  )}
                 </td>
 
                 {/* Nama — sticky, left = lebar aktual kolom NO, zIndex 2 */}

@@ -13,7 +13,9 @@ import { SeksiInfoDesa } from '@/components/pengaturan/SeksiInfoDesa';
 import { RefreshCw, Download, Info } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
-const APP_VERSION = 'v1.0.0';
+// Versi dibaca dari package.json (lewat next.config.ts) — bukan hardcode,
+// agar UI selalu sinkron dengan versi rilis aktual tanpa perlu diubah manual.
+const APP_VERSION = `v${process.env.NEXT_PUBLIC_APP_VERSION ?? '0.0.0'}`;
 const CURRENT_YEAR = new Date().getFullYear();
 const BACKUP_YEARS = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
 

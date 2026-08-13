@@ -4,7 +4,7 @@ Aplikasi web pengelolaan **Daftar Himpunan Ketetapan Pajak (DHKP)** untuk Desa K
 
 Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancang untuk perangkat desa termasuk pengguna lanjut usia — aksesibilitas dan kemudahan penggunaan adalah prioritas utama.
 
-**Versi saat ini:** `1.0.2` — lihat [Riwayat Perubahan](#riwayat-perubahan) untuk detail lengkap setiap rilis.
+**Versi saat ini:** `1.1.0` — lihat [Riwayat Perubahan](#riwayat-perubahan) untuk detail lengkap setiap rilis.
 
 > Dokumen ini adalah **satu-satunya sumber kebenaran** untuk proyek ini — mencakup panduan penggunaan, setup, struktur kode, dan riwayat perubahan lengkap sejak awal proyek. Tidak ada file `.md` lain di repository ini.
 
@@ -28,6 +28,7 @@ Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancan
 ## Fitur Utama
 
 - **Data DHKP** — Kelola data wajib pajak bumi dan bangunan (PBB-P2) per tahun, lengkap dengan status lunas/belum, pencarian, filter, dan toggle kolom.
+- **Tandai Lunas Massal** — Tandai banyak data lunas sekaligus tanpa klik satu-satu: pilih manual lewat checkbox, atau otomatis berdasarkan rentang nomor urut, nama wajib pajak, alamat objek, atau siapa yang mengelola (berguna saat satu petugas menagih ke banyak lokasi/wajib pajak dalam satu hari). Selalu ada preview sebelum eksekusi, dan setiap data yang diubah tetap tercatat di Riwayat Perubahan.
 - **Rekap** — Ringkasan statistik pembayaran: jumlah lunas, belum lunas, total pajak terhutang, dengan mode cetak.
 - **Ekspor/Impor Excel** — Ekspor data ke XLSX (format resmi DHKP + riwayat perubahan); impor dari file Excel dengan validasi, preview, dan logika upsert berdasarkan NOP.
 - **Riwayat Perubahan** — Log audit setiap perubahan data dengan nama petugas dan waktu (immutable — tidak bisa diedit/dihapus).
@@ -297,6 +298,27 @@ Proprietary — Pemerintah Desa Karang Sengon, Kecamatan Klabang, Kabupaten Bond
 ## Riwayat Perubahan
 
 Format mengikuti [Semantic Versioning](https://semver.org/lang/id/): `MAJOR.MINOR.PATCH`.
+
+### v1.1.0 — 2026-08-13
+**Scope: Fitur baru Tandai Lunas Massal, perbaikan sumber kebenaran versi aplikasi**
+
+#### 🟢 Fitur baru: Tandai Lunas Massal
+- `components/dhkp/BulkMarkLunasModal.tsx` (BARU): modal dua mode untuk menandai banyak data DHKP lunas sekaligus dalam satu aksi
+  - **Mode Manual** — centang baris lewat checkbox di kolom No (kolom ini berubah dari nomor urut jadi checkbox saat mode seleksi aktif, tanpa mengubah sistem sticky-column yang sudah ada), dengan checkbox "pilih semua di halaman ini" (mendukung state indeterminate)
+  - **Mode Berdasarkan Kriteria** — cari berdasarkan rentang nomor urut (`12` atau `12-18`), nama wajib pajak, alamat objek, atau dikelola oleh; pencarian partial-match (case-insensitive) dengan saran nilai dari data aktual (mencegah salah ketik menghasilkan 0 hasil)
+  - Preview daftar yang akan ditandai lunas selalu ditampilkan sebelum eksekusi — tidak ada aksi massal tanpa konfirmasi visual
+  - Data yang sudah berstatus lunas otomatis dikecualikan dari pencarian/preview di kedua mode
+- `components/ui/Checkbox.tsx` (BARU): komponen checkbox dengan visual kotak kustom, touch target 48×48px, mendukung state indeterminate — mengikuti pola aksesibilitas yang sama dengan `Toggle.tsx` yang sudah ada (native `<input>` disembunyikan via `sr-only`, custom visual di atasnya)
+- `lib/firestore.ts`: fungsi `bulkMarkLunas()` (BARU) — menulis perubahan status lunas dan entri `changelog` audit trail untuk banyak record sekaligus lewat Firestore `writeBatch`, dipecah otomatis per 150 record per commit (margin aman di bawah limit 500 operasi/batch Firestore, memperhitungkan bahwa `serverTimestamp()` dan entri changelog masing-masing turut memakan slot operasi). Entri changelog dari fitur ini ditandai `field: 'Status Lunas (Massal)'` agar bisa dibedakan dari perubahan status lunas satu-per-satu di halaman Riwayat
+- `app/data/page.tsx`: tombol trigger "Tandai Lunas Massal" (nonaktif otomatis saat data terkunci atau tidak ada data belum-lunas), bar konteks saat mode seleksi aktif menampilkan jumlah tercentang, seleksi otomatis di-reset saat tahun diganti
+- **Diverifikasi lewat rendering visual sungguhan** (bukan hanya typecheck/lint) pada viewport mobile 390px — termasuk skenario satu wajib pajak dengan lebih dari satu kewajiban pembayaran, pencarian partial-match, rentang nomor urut, dan pencarian berdasarkan pengelola — sebelum dianggap selesai
+
+#### 🟠 Sumber kebenaran versi aplikasi diperbaiki
+- **Temuan**: versi aplikasi sebelumnya tampil tidak konsisten — `package.json` sudah `1.0.2`, README sudah `1.0.2`, namun `app/pengaturan/page.tsx` masih hardcode `APP_VERSION = 'v1.0.0'` dan tidak ikut ter-update di dua rilis sebelumnya (`v1.0.1`, `v1.0.2`)
+- **Perbaikan struktural** (bukan sekadar mengganti angka, agar tidak basi lagi di rilis berikutnya): `next.config.ts` sekarang membaca `version` dari `package.json` sekali saat build lewat `env` config Next.js, di-expose sebagai `NEXT_PUBLIC_APP_VERSION`. `app/pengaturan/page.tsx` memakai nilai ini, bukan string hardcode
+- **Hasil**: `package.json` kini satu-satunya tempat versi aplikasi perlu diubah — README dan UI Pengaturan otomatis mengikuti. Diverifikasi lewat inspeksi langsung compiled bundle untuk memastikan nilai benar-benar ter-inject saat build, bukan hanya lolos typecheck
+
+---
 
 ### v1.0.2 — 2026-08-12
 **Scope: Perbaikan 20 dari 21 kerentanan `npm audit` yang tercatat belum selesai di `v1.0.1`**
