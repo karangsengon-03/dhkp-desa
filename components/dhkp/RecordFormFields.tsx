@@ -1,33 +1,50 @@
 'use client';
 
 import { RecordFormData } from '@/types/dhkp.schema';
+import { parseAngka } from '@/lib/parse';
+import { formatRupiah } from '@/lib/format';
 
 /** Props untuk field tunggal di form */
 interface FieldProps {
   label: string;
   children: React.ReactNode;
   error?: string;
+  /** Keterangan kecil di bawah isian */
+  hint?: string;
   className?: string;
 }
 
-export function Field({ label, children, error, className = '' }: FieldProps) {
+/** Label membungkus isian, sehingga terbaca pembaca layar dan bisa diklik. */
+export function Field({ label, children, error, hint, className = '' }: FieldProps) {
   return (
-    <div className={className}>
-      <label
+    <label className={`block ${className}`}>
+      <span
         className="block font-semibold mb-1.5"
         style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}
       >
         {label}
-      </label>
+      </span>
       {children}
-      {error && (
-        <p className="mt-1" style={{ color: 'var(--c-err)', fontSize: 'var(--t-xs)' }}>
-          {error}
-        </p>
+      {hint && !error && (
+        <span className="block mt-1" style={{ color: 'var(--c-t3)', fontSize: 'var(--t-xs)' }}>
+          {hint}
+        </span>
       )}
-    </div>
+      {error && (
+        <span role="alert" className="block mt-1" style={{ color: 'var(--c-err)', fontSize: 'var(--t-xs)' }}>
+          {error}
+        </span>
+      )}
+    </label>
   );
 }
+
+/** Tampilkan kembali angka yang terbaca agar petugas bisa memastikan */
+function terbaca(value: string, format: (n: number) => string): string | undefined {
+  const p = parseAngka(value);
+  return p.kind === 'ok' && Math.abs(p.value) >= 1000 ? `Terbaca: ${format(p.value)}` : undefined;
+}
+const meter = (n: number) => `${n.toLocaleString('id-ID')} m²`;
 
 interface RecordFormFieldsProps {
   form: RecordFormData;
@@ -41,14 +58,16 @@ interface RecordFormFieldsProps {
  * Dipisahkan dari RecordModal agar masing-masing file lebih ringkas.
  */
 export function RecordFormFields({ form, errors, onChange }: RecordFormFieldsProps) {
+  const kelas = (field: keyof RecordFormData) => `input-field${errors[field] ? ' input-error' : ''}`;
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-      <Field label="Nomor Urut">
+      <Field label="Nomor Urut" error={errors.nomor}>
         <input
-          className="input-field"
-          type="number"
-          value={form.nomor ?? ''}
+          className={kelas('nomor')}
+          inputMode="numeric"
+          value={form.nomor}
           onChange={(e) => onChange('nomor', e.target.value)}
           placeholder="Otomatis"
         />
@@ -56,7 +75,7 @@ export function RecordFormFields({ form, errors, onChange }: RecordFormFieldsPro
 
       <Field label="NOP *" error={errors.nop}>
         <input
-          className={`input-field${errors.nop ? ' input-error' : ''}`}
+          className={kelas('nop')}
           value={form.nop}
           onChange={(e) => onChange('nop', e.target.value)}
           placeholder="Nomor Objek Pajak"
@@ -66,7 +85,7 @@ export function RecordFormFields({ form, errors, onChange }: RecordFormFieldsPro
       <Field label="Nomor Induk">
         <input
           className="input-field"
-          value={form.nomorInduk ?? ''}
+          value={form.nomorInduk}
           onChange={(e) => onChange('nomorInduk', e.target.value)}
           placeholder="Nomor Induk"
         />
@@ -74,7 +93,7 @@ export function RecordFormFields({ form, errors, onChange }: RecordFormFieldsPro
 
       <Field label="Nama Wajib Pajak *" error={errors.namaWajibPajak}>
         <input
-          className={`input-field${errors.namaWajibPajak ? ' input-error' : ''}`}
+          className={kelas('namaWajibPajak')}
           value={form.namaWajibPajak}
           onChange={(e) => onChange('namaWajibPajak', e.target.value)}
           placeholder="Nama lengkap"
@@ -84,47 +103,47 @@ export function RecordFormFields({ form, errors, onChange }: RecordFormFieldsPro
       <Field label="Alamat Objek Pajak" className="md:col-span-2">
         <input
           className="input-field"
-          value={form.alamatObjekPajak ?? ''}
+          value={form.alamatObjekPajak}
           onChange={(e) => onChange('alamatObjekPajak', e.target.value)}
           placeholder="Alamat objek pajak"
         />
       </Field>
 
-      <Field label="Pajak Terhutang (Rp) *" error={errors.pajakTerhutang}>
+      <Field label="Pajak Terhutang (Rp) *" error={errors.pajakTerhutang} hint={terbaca(form.pajakTerhutang, formatRupiah)}>
         <input
-          className={`input-field${errors.pajakTerhutang ? ' input-error' : ''}`}
-          type="number"
+          className={kelas('pajakTerhutang')}
+          inputMode="numeric"
           value={form.pajakTerhutang}
           onChange={(e) => onChange('pajakTerhutang', e.target.value)}
-          placeholder="0"
+          placeholder="Contoh: 25.000"
         />
       </Field>
 
-      <Field label="Perubahan Pajak (Rp)" error={errors.perubahanPajak}>
+      <Field label="Perubahan Pajak (Rp)" error={errors.perubahanPajak} hint={terbaca(form.perubahanPajak, formatRupiah)}>
+        {/* Tanpa inputMode numeric: tombol minus harus tersedia di keyboard HP */}
         <input
-          className={`input-field${errors.perubahanPajak ? ' input-error' : ''}`}
-          type="number"
-          value={form.perubahanPajak ?? ''}
+          className={kelas('perubahanPajak')}
+          value={form.perubahanPajak}
           onChange={(e) => onChange('perubahanPajak', e.target.value)}
           placeholder="0"
         />
       </Field>
 
-      <Field label="Luas Tanah (m²)" error={errors.luasTanah}>
+      <Field label="Luas Tanah (m²)" error={errors.luasTanah} hint={terbaca(form.luasTanah, meter)}>
         <input
-          className={`input-field${errors.luasTanah ? ' input-error' : ''}`}
-          type="number"
-          value={form.luasTanah ?? ''}
+          className={kelas('luasTanah')}
+          inputMode="decimal"
+          value={form.luasTanah}
           onChange={(e) => onChange('luasTanah', e.target.value)}
           placeholder="0"
         />
       </Field>
 
-      <Field label="Luas Bangunan (m²)" error={errors.luasBangunan}>
+      <Field label="Luas Bangunan (m²)" error={errors.luasBangunan} hint={terbaca(form.luasBangunan, meter)}>
         <input
-          className={`input-field${errors.luasBangunan ? ' input-error' : ''}`}
-          type="number"
-          value={form.luasBangunan ?? ''}
+          className={kelas('luasBangunan')}
+          inputMode="decimal"
+          value={form.luasBangunan}
           onChange={(e) => onChange('luasBangunan', e.target.value)}
           placeholder="0"
         />
@@ -133,7 +152,7 @@ export function RecordFormFields({ form, errors, onChange }: RecordFormFieldsPro
       <Field label="Dikelola Oleh">
         <input
           className="input-field"
-          value={form.dikelolaOleh ?? ''}
+          value={form.dikelolaOleh}
           onChange={(e) => onChange('dikelolaOleh', e.target.value)}
           placeholder="Nama petugas"
         />
@@ -143,7 +162,7 @@ export function RecordFormFields({ form, errors, onChange }: RecordFormFieldsPro
         <input
           className="input-field"
           type="date"
-          value={form.tanggalBayar ?? ''}
+          value={form.tanggalBayar}
           onChange={(e) => onChange('tanggalBayar', e.target.value)}
         />
       </Field>
@@ -167,7 +186,7 @@ export function RecordFormFields({ form, errors, onChange }: RecordFormFieldsPro
             />
             <div
               className="w-11 h-6 rounded-full transition-colors duration-200"
-              style={{ background: form.statusLunas ? 'var(--c-ok)' : 'var(--c-t4)' }}
+              style={{ background: form.statusLunas ? 'var(--c-ok)' : 'var(--c-toggle-off)' }}
             />
             <div
               className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200"

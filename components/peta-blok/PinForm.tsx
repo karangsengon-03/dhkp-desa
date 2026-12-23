@@ -6,7 +6,8 @@
  * Koordinat (xPct, yPct) sudah dikirim dari parent saat tap pada gambar.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useRef } from 'react';
+import { useDialog } from '@/hooks/useDialog';
 import { X, Plus, Minus, Search } from 'lucide-react';
 import { PetaPin, DHKPRecord } from '@/types';
 import { zIndex } from '@/tokens';
@@ -34,6 +35,8 @@ export function PinForm({
   const [saving,   setSaving]   = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error,    setError]    = useState('');
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialog(panelRef, onClose);
 
   // Filter records untuk pencarian
   const filtered = allRecords.filter((r) => {
@@ -92,6 +95,8 @@ export function PinForm({
         style={{ position: 'fixed', inset: 0, zIndex: zIndex.overlay, background: 'rgba(0,0,0,0.40)' }}
       />
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={mode === 'add' ? 'Tambah pin baru' : 'Edit pin'}
@@ -120,7 +125,7 @@ export function PinForm({
             onClick={onClose}
             aria-label="Tutup form"
             style={{
-              width: 36, height: 36, borderRadius: 8,
+              width: 'var(--touch)', height: 'var(--touch)', borderRadius: 8,
               background: 'var(--c-surface-2)', border: 'none',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               color: 'var(--c-t2)', cursor: 'pointer',
@@ -143,7 +148,7 @@ export function PinForm({
                 onClick={() => setAngka((v) => Math.max(1, v - 1))}
                 aria-label="Kurangi"
                 style={{
-                  width: 40, height: 40, borderRadius: 8,
+                  width: 'var(--touch)', height: 'var(--touch)', borderRadius: 8,
                   background: 'var(--c-surface-2)', border: '1px solid var(--c-border)',
                   color: 'var(--c-t1)', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -153,11 +158,12 @@ export function PinForm({
               </button>
               <input
                 type="number"
+                aria-label="Angka di peta"
                 min={1}
                 value={angka}
                 onChange={(e) => setAngka(Math.max(1, parseInt(e.target.value) || 1))}
                 style={{
-                  width: 80, height: 40, textAlign: 'center',
+                  width: 80, height: 'var(--touch)', textAlign: 'center',
                   fontSize: 18, fontWeight: 700,
                   border: '1px solid var(--c-border)', borderRadius: 8,
                   background: 'var(--c-surface-2)', color: 'var(--c-t1)',
@@ -167,7 +173,7 @@ export function PinForm({
                 onClick={() => setAngka((v) => v + 1)}
                 aria-label="Tambah"
                 style={{
-                  width: 40, height: 40, borderRadius: 8,
+                  width: 'var(--touch)', height: 'var(--touch)', borderRadius: 8,
                   background: 'var(--c-surface-2)', border: '1px solid var(--c-border)',
                   color: 'var(--c-t1)', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -194,6 +200,7 @@ export function PinForm({
               }} />
               <input
                 type="text"
+                aria-label="Cari data DHKP"
                 placeholder="Cari nama, NOP, atau nomor urut..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -284,6 +291,7 @@ export function PinForm({
               Catatan <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--c-t4)' }}>(opsional)</span>
             </label>
             <textarea
+              aria-label="Catatan pin"
               value={catatan}
               onChange={(e) => setCatatan(e.target.value)}
               placeholder="Misal: tanah belum dipecah, masih satu persil..."
@@ -315,7 +323,7 @@ export function PinForm({
               onClick={handleDelete}
               disabled={deleting}
               style={{
-                height: 44, padding: '0 16px', borderRadius: 'var(--r-sm)',
+                height: 'var(--touch)', padding: '0 16px', borderRadius: 'var(--r-sm)',
                 background: 'var(--c-err-soft)', border: 'none',
                 color: 'var(--c-err)', fontSize: 14, fontWeight: 600,
                 cursor: deleting ? 'not-allowed' : 'pointer', opacity: deleting ? 0.6 : 1,
@@ -327,7 +335,7 @@ export function PinForm({
           <button
             onClick={onClose}
             style={{
-              flex: 1, height: 44, borderRadius: 'var(--r-sm)',
+              flex: 1, height: 'var(--touch)', borderRadius: 'var(--r-sm)',
               background: 'var(--c-surface-2)', border: '1px solid var(--c-border)',
               color: 'var(--c-t2)', fontSize: 14, fontWeight: 600, cursor: 'pointer',
             }}
@@ -338,7 +346,7 @@ export function PinForm({
             onClick={handleSave}
             disabled={saving}
             style={{
-              flex: 2, height: 44, borderRadius: 'var(--r-sm)',
+              flex: 2, height: 'var(--touch)', borderRadius: 'var(--r-sm)',
               background: 'var(--c-navy)', border: 'none',
               color: 'var(--c-inv)', fontSize: 14, fontWeight: 700,
               cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1,

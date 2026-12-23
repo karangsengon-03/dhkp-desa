@@ -4,12 +4,15 @@ import { useState } from 'react';
 import * as XLSX from 'xlsx';
 import { Download, FileSpreadsheet, History } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import { getDHKP, getChangelog } from '@/lib/firestore';
+import { getDHKP } from '@/lib/firestore';
+import { getChangelog } from '@/lib/changelog';
 import { DHKPRecord, ChangelogEntry } from '@/types';
-import { formatTanggal, formatTimestamp } from '@/lib/format';
+import { formatTimestamp } from '@/lib/format';
+import { appendRecordsSheet } from '@/lib/excel';
+import { tahunList } from '@/lib/years';
 
 const CURRENT_YEAR = new Date().getFullYear();
-const TAHUN_LIST = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
+const TAHUN_LIST = tahunList();
 
 interface SectionCardProps {
   icon: React.ReactNode;
@@ -50,22 +53,8 @@ export function SeksiExport() {
         showToast(`Tidak ada data tahun ${tahunExport}`, 'info');
         return;
       }
-      const wsData = [
-        ['No', 'NOP', 'Nomor Induk', 'Nama WP', 'Alamat Objek Pajak', 'Pajak Terhutang', 'Perubahan Pajak', 'Status Lunas', 'Tanggal Bayar', 'Luas Tanah', 'Luas Bangunan', 'Dikelola Oleh'],
-        ...records.map((r) => [
-          r.nomor, r.nop, r.nomorInduk, r.namaWajibPajak, r.alamatObjekPajak,
-          r.pajakTerhutang, r.perubahanPajak, r.statusLunas ? 'Lunas' : 'Belum',
-          r.tanggalBayar ? formatTanggal(r.tanggalBayar) : '',
-          r.luasTanah, r.luasBangunan, r.dikelolaOleh,
-        ]),
-      ];
       const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.aoa_to_sheet(wsData);
-      ws['!cols'] = [
-        { wch: 5 }, { wch: 20 }, { wch: 15 }, { wch: 30 }, { wch: 35 },
-        { wch: 18 }, { wch: 18 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 20 },
-      ];
-      XLSX.utils.book_append_sheet(wb, ws, `DHKP ${tahunExport}`);
+      appendRecordsSheet(wb, tahunExport, records);
       XLSX.writeFile(wb, `DHKP_${tahunExport}.xlsx`);
       showToast(`Berhasil export ${records.length} data tahun ${tahunExport}`, 'success');
     } catch {

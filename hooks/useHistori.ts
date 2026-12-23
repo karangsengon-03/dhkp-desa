@@ -5,44 +5,26 @@
  * Real-time subscription ke data histori kepemilikan tanah.
  */
 
-import { useState, useEffect } from 'react';
+import { useCallback } from 'react';
 import { subscribeHistoriTanah, subscribeHistoriEntri } from '@/lib/firestore';
 import { HistoriTanah, HistoriEntri } from '@/types';
+import { useSubscription } from './useSubscription';
+
+const NO_LIST: HistoriTanah[] = [];
+const NO_ENTRI: HistoriEntri[] = [];
 
 /** Semua dokumen histori (untuk halaman daftar) */
 export function useHistoriList() {
-  const [list,    setList]    = useState<HistoriTanah[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const unsub = subscribeHistoriTanah((data) => {
-      setList(data);
-      setLoading(false);
-    });
-    return unsub;
-  }, []);
-
-  return { list, loading };
+  const { data, loading, error, retry } = useSubscription(subscribeHistoriTanah, NO_LIST);
+  return { list: data, loading, error, retry };
 }
 
 /** Entri dalam satu dokumen histori (untuk halaman detail) */
-export function useHistoriEntri(nop: string | null) {
-  const [entri, setEntri] = useState<HistoriEntri[]>([]);
-  // Tanpa nop, tidak ada subscription yang perlu ditunggu — loading untuk
-  // cabang ini murni derived dari nop, tanpa perlu effect jalan sama sekali.
-  // Dengan nop, loading di-derive dari nop mana yang subscription-nya sudah
-  // pernah emit data.
-  const [loadedNop, setLoadedNop] = useState<string | null>(null);
-  const loading = nop !== null && loadedNop !== nop;
-
-  useEffect(() => {
-    if (!nop) return;
-    const unsub = subscribeHistoriEntri(nop, (data) => {
-      setEntri(data);
-      setLoadedNop(nop);
-    });
-    return unsub;
-  }, [nop]);
-
-  return { entri, loading };
+export function useHistoriEntri(nop: string) {
+  const subscribe = useCallback(
+    (next: (e: HistoriEntri[]) => void, error: (e: Error) => void) => subscribeHistoriEntri(nop, next, error),
+    [nop],
+  );
+  const { data, loading, error, retry } = useSubscription(subscribe, NO_ENTRI);
+  return { entri: data, loading, error, retry };
 }

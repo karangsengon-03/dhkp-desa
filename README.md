@@ -4,7 +4,7 @@ Aplikasi web pengelolaan **Daftar Himpunan Ketetapan Pajak (DHKP)** untuk Desa K
 
 Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancang untuk perangkat desa termasuk pengguna lanjut usia — aksesibilitas dan kemudahan penggunaan adalah prioritas utama.
 
-**Versi saat ini:** `1.1.0` — lihat [Riwayat Perubahan](#riwayat-perubahan) untuk detail lengkap setiap rilis.
+**Versi saat ini:** `1.2.0` — lihat [Riwayat Perubahan](#riwayat-perubahan) untuk detail lengkap setiap rilis.
 
 > Dokumen ini adalah **satu-satunya sumber kebenaran** untuk proyek ini — mencakup panduan penggunaan, setup, struktur kode, dan riwayat perubahan lengkap sejak awal proyek. Tidak ada file `.md` lain di repository ini.
 
@@ -30,12 +30,15 @@ Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancan
 - **Data DHKP** — Kelola data wajib pajak bumi dan bangunan (PBB-P2) per tahun, lengkap dengan status lunas/belum, pencarian, filter, dan toggle kolom.
 - **Tandai Lunas Massal** — Tandai banyak data lunas sekaligus tanpa klik satu-satu: pilih manual lewat checkbox, atau otomatis berdasarkan rentang nomor urut, nama wajib pajak, alamat objek, atau siapa yang mengelola (berguna saat satu petugas menagih ke banyak lokasi/wajib pajak dalam satu hari). Selalu ada preview sebelum eksekusi, dan setiap data yang diubah tetap tercatat di Riwayat Perubahan.
 - **Rekap** — Ringkasan statistik pembayaran: jumlah lunas, belum lunas, total pajak terhutang, dengan mode cetak.
-- **Ekspor/Impor Excel** — Ekspor data ke XLSX (format resmi DHKP + riwayat perubahan); impor dari file Excel dengan validasi, preview, dan logika upsert berdasarkan NOP.
+- **Ekspor/Impor Excel** — Ekspor data ke XLSX; impor berdasarkan NOP dengan pratinjau perubahan per kolom. Hanya kolom yang ada dan terisi yang diubah.
+- **Cadangan Lengkap** — Unduh seluruh isi basis data (JSON) dan pulihkan bagian yang hilang.
+- **Tahun Baru** — Salin daftar wajib pajak tahun lalu ke tahun kosong (status lunas direset).
 - **Riwayat Perubahan** — Log audit setiap perubahan data dengan nama petugas dan waktu (immutable — tidak bisa diedit/dihapus).
 - **Peta Blok** — Peta interaktif per blok wilayah dengan gambar latar (di-upload & dikompresi otomatis) dan pin lokasi objek pajak yang bisa diklik untuk lihat/edit detail.
 - **Histori Tanah** — Riwayat kepemilikan/peralihan tanah per NOP: jenis transfer, luas, pemilik sebelum/sesudah, dengan cetak PDF.
 - **Pengaturan** — Informasi desa (nama, kecamatan, logo kiri/kanan), kunci data global, manajemen akun.
-- **Global Lock** — Admin dapat mengunci data agar tidak bisa diedit dari perangkat lain.
+- **Global Lock** — Admin dapat mengunci data; kunci ditegakkan oleh aturan Firestore, bukan hanya tampilan.
+- **Offline** — Perubahan disimpan di perangkat dan dikirim saat koneksi pulih (impor, salin tahun, hapus blok/histori, dan cadangan butuh koneksi).
 - **PWA** — Dapat diinstal di perangkat mobile, service worker network-first dengan auto-update, offline persistence via IndexedDB.
 - **Dark Mode** — Dukungan tema gelap/terang, tersimpan per perangkat.
 - **Data Masking** — NOP dan Nomor Induk ditampilkan sebagian (masked) di tabel, dengan toggle mata untuk melihat penuh.
@@ -46,17 +49,16 @@ Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancan
 
 | Teknologi | Versi | Keterangan |
 |---|---|---|
-| Next.js | ^16.3.0 | App Router + Turbopack, React Server Components |
-| React | ^19.2.4 | |
-| TypeScript | ^5.9.3 | `strict: true` |
-| Tailwind CSS | ^4.2.4 | Design tokens di `tokens/` + `globals.css` |
-| Firebase | ^12.17.1 | Firestore (data, realtime) + Auth (login) |
-| Lucide React | ^0.400.0 | Ikon (satu-satunya sumber ikon — tidak ada emoji di UI) |
-| XLSX (SheetJS) | ^0.18.5 | Ekspor/impor Excel |
-| Zod | ^3.23.8 | Validasi form (`recordFormSchema`) & environment variables |
-| Vercel Analytics + Speed Insights | ^2.x | Monitoring traffic & performa |
-
-**Testing & error monitoring — dihapus dari proyek** (lihat entri `v0.5.0` di changelog untuk alasan): tidak ada Vitest, Sentry, atau test suite otomatis di versi saat ini. Verifikasi kualitas kode saat ini bertumpu pada `tsc --noEmit` (typecheck) dan `next lint` (ESLint) — keduanya wajib nol-error sebelum rilis.
+| Next.js | 16.5 | App Router + Turbopack |
+| React | 19.3 | |
+| TypeScript | 5.9 | `strict: true` |
+| Tailwind CSS | 4 | Design tokens di `tokens/` + `globals.css` |
+| Firebase | 13 | Firestore (data, realtime) + Auth (login) |
+| Lucide React | 1.x | Ikon (satu-satunya sumber ikon — tidak ada emoji di UI) |
+| XLSX (SheetJS) | 0.20.3 | Ekspor/impor Excel — dipasang dari cdn.sheetjs.com (versi npm berhenti di 0.18.5) |
+| Zod | 4 | Validasi form & environment variables |
+| Vitest | 5 | Tes unit dan tes aturan Firestore |
+| Vercel Analytics + Speed Insights | 2.x | NOP disamarkan dari URL sebelum dikirim |
 
 ---
 
@@ -64,8 +66,9 @@ Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancan
 
 ### Prasyarat
 
-- Node.js 18+
+- Node.js 22.12+ (aplikasi berjalan di 20.9+, tetapi alat tes butuh 22.12+)
 - npm 9+
+- Java 21+ (hanya untuk `npm run test:rules`)
 - Akun Firebase dengan project aktif
 
 ### Langkah
@@ -78,14 +81,10 @@ Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancan
 
 2. **Install dependencies**
    ```bash
-   npm install
+   npm ci
    ```
 
-3. **Buat file `.env.local`** dari template:
-   ```bash
-   cp .env.local.example .env.local
-   ```
-   Isi semua nilai Firebase di `.env.local`. Lihat [Konfigurasi Firebase](#konfigurasi-firebase).
+3. **Buat file `.env.local`** di root proyek dengan enam variabel pada [Konfigurasi Firebase](#konfigurasi-firebase).
 
 4. **Jalankan development server**
    ```bash
@@ -111,15 +110,11 @@ Semua 6 variabel wajib diisi — divalidasi ketat via Zod di `lib/env.ts` saat b
 Aktifkan di Firebase Console:
 - **Authentication** → Sign-in method → Email/Password
 - **Firestore Database** → Buat database (mode production)
-- Deploy `firestore.rules` dan `firestore.indexes.json` yang sudah ada di root repo ke project Firebase Anda (`firebase deploy --only firestore` jika pakai Firebase CLI, atau paste manual via Console → Firestore → Rules)
+- Ganti daftar UID di `firestore.rules` dengan UID akun petugas, lalu pasang aturannya: `firebase deploy --only firestore:rules --project ID_PROYEK`, atau tempel manual di Console → Firestore → Rules
 
 ### Monitoring Error
 
-Error di production dipantau via:
-- **Vercel Functions Logs** — dashboard Vercel → project → Functions
-- **Firebase Console** → Firestore / Auth untuk error terkait database
-
-Sentry sempat dipasang lalu dihapus (lihat changelog `v0.5.0`) karena membutuhkan langganan berbayar dan memperlambat build.
+Galat di peramban dikirim ke `/api/log` (angka panjang dan email disamarkan) dan terbaca di dashboard Vercel → project → Logs, dengan awalan `[DHKP:client]`.
 
 ---
 
@@ -128,7 +123,8 @@ Sentry sempat dipasang lalu dihapus (lihat changelog `v0.5.0`) karena membutuhka
 ```
 app/                          # Next.js App Router — setiap folder = 1 route
 ├── api/
-│   └── auth/session/         # API route: set/clear cookie sesi httpOnly (server-side)
+│   ├── auth/session/         # Set/hapus cookie penanda sesi
+│   └── log/                  # Penerima laporan galat dari peramban
 ├── dashboard/                # Beranda & statistik ringkasan
 ├── data/                     # Tabel data DHKP + CRUD
 ├── export-import/            # Ekspor/impor Excel
@@ -149,10 +145,10 @@ components/
 ├── export-import/             # Seksi ekspor & impor (SeksiExport, SeksiImport)
 ├── histori/                  # Form entri histori tanah
 ├── layout/                   # AppShell, Header, Sidebar
-├── pengaturan/                # Seksi-seksi halaman pengaturan (Akun, InfoDesa, Kunci)
+├── pengaturan/                # Seksi halaman pengaturan (Akun, InfoDesa, Cadangan)
 ├── peta-blok/                 # Form & popup pin peta blok
 ├── print/                    # Template cetak DHKP & rekap
-├── shared/                   # Komponen lintas-halaman (mis. OfflineIndicator)
+├── shared/                   # OfflineIndicator, Telemetry
 └── ui/                        # Komponen UI generik (Button, Modal, Toast, Input, dll.)
 
 hooks/
@@ -164,26 +160,38 @@ hooks/
 ├── useNetworkStatus.ts       # Status jaringan untuk keperluan lain di UI
 ├── usePetaBlok.ts            # usePetaBlokList + usePetaPin (peta blok)
 ├── useTheme.ts                # Dark/light mode (useSyncExternalStore)
-└── useToggleLock.ts          # Logic toggle kunci bersama (dipakai Header & SeksiKunci)
+├── useToggleLock.ts          # Toggle kunci data (dengan konfirmasi)
+├── useDialog.ts              # Fokus, Escape, dan gulir untuk dialog
+└── useSubscription.ts        # Pola loading/galat/coba-lagi untuk data realtime
 
 lib/
-├── auth.ts                   # Login/logout/persist user, kredensial tersimpan
-├── changelog.ts               # CRUD changelog Firestore
+├── auth.ts                   # Login/logout, kredensial tersimpan di perangkat
+├── backup.ts                 # Cadangan lengkap dan pemulihan
+├── changelog.ts              # Membaca riwayat perubahan (bertahap)
 ├── env.ts                    # Validasi environment variables (Zod)
-├── firebase.ts                # Inisialisasi Firebase app + Firestore offline persistence
-├── firestore.ts               # Semua fungsi CRUD & subscribe Firestore (DHKP, peta blok, histori)
-├── format.ts                  # Format angka, tanggal, waktu relatif — bahasa Indonesia
-├── imageCompress.ts           # Kompresi gambar sebelum disimpan ke Firestore (peta blok)
-├── logger.ts                  # Logger sederhana (silent di production, console di development)
-├── masking.ts                  # maskNOP() dan maskNomorInduk()
-├── permissions.ts             # hasMinRole(), canAccess() — disiapkan untuk multi-role, belum dipakai runtime
-└── routes.ts                  # Daftar path publik vs terproteksi, dipakai proxy.ts
+├── excel.ts                  # Susunan kolom Excel
+├── firebase.ts               # Inisialisasi Firebase + offline persistence
+├── firestore.ts              # Semua CRUD & subscribe Firestore
+├── format.ts                 # Format angka dan tanggal Indonesia
+├── ids.ts                    # ID dokumen dari NOP
+├── imageCompress.ts          # Kompresi gambar peta dan logo
+├── importData.ts             # Membaca Excel dan menyusun rencana impor
+├── logger.ts                 # Log dan pelaporan galat
+├── masking.ts                # maskNOP() dan maskNomorInduk()
+├── parse.ts                  # Membaca angka, tanggal, status
+├── printHistori.ts           # Dokumen cetak histori (dengan escape HTML)
+├── printLayout.ts            # Pembagian halaman cetak DHKP
+├── record.ts                 # Field data DHKP: label, normalisasi, perbandingan
+├── redact.ts                 # Penyamaran NOP/email sebelum keluar perangkat
+├── routes.ts                 # Daftar path aplikasi
+├── write.ts                  # Batch data + riwayat, mode offline
+└── years.ts                  # Daftar tahun pajak
+
+tests/                         # Tes unit; tests/rules/ butuh emulator
 
 types/
 ├── index.ts                  # Semua TypeScript interfaces & types domain
-├── dhkp.schema.ts             # Zod schema recordFormSchema + type RecordFormData
-├── firebase.d.ts              # Type declaration tambahan untuk Firebase
-└── lucide.d.ts                # Type declaration untuk Lucide React
+└── dhkp.schema.ts             # Zod schema recordFormSchema + type RecordFormData
 
 tokens/                        # Design tokens — satu sumber kebenaran visual
 ├── colors.ts
@@ -211,7 +219,8 @@ Root:
 ├── tailwind.config.js          # Config Tailwind, extend dari tokens/
 ├── tsconfig.json               # strict: true
 ├── vercel.json                  # Config build Vercel
-└── .env.local.example          # Template environment variables
+├── firebase.json               # Lokasi aturan dan emulator
+└── .github/workflows/ci.yml    # Lint, tipe, tes, build
 ```
 
 ---
@@ -219,13 +228,14 @@ Root:
 ## Scripts
 
 ```bash
-npm run dev       # Development server (Turbopack)
-npm run build     # Build production (menjalankan prebuild otomatis)
-npm run start     # Jalankan production build lokal
-npm run lint      # ESLint check — WAJIB nol error sebelum rilis
+npm run dev         # Development server (Turbopack)
+npm run build       # Build production (menjalankan prebuild otomatis)
+npm run start       # Jalankan production build lokal
+npm run lint        # ESLint
+npm run typecheck   # tsc --noEmit
+npm test            # Tes unit
+npm run test:rules  # Tes aturan Firestore di emulator (butuh Java 21)
 ```
-
-Tidak ada script `test`/`coverage` — lihat catatan di [Tech Stack](#tech-stack) soal penghapusan Vitest.
 
 ---
 
@@ -256,12 +266,12 @@ Push ke `main` akan otomatis memicu build & deploy di Vercel.
 ## Catatan Keamanan
 
 - **Jangan commit `.env.local`** — sudah dikecualikan via `.gitignore`
-- NOP (Nomor Objek Pajak) dan Nomor Induk di-mask di tampilan tabel — hanya tampil sebagian, dengan toggle mata untuk melihat penuh
-- **`firestore.rules` wajib di-deploy** ke Firebase Console — tanpa ini, database Anda terbuka untuk siapa saja yang tahu Project ID
-- Semua koleksi Firestore mensyaratkan `request.auth != null`; dokumen `changelog` bersifat append-only (tidak bisa di-update/delete) dan field `createdAt` immutable
-- Password tidak pernah disimpan di localStorage — hanya Firebase Auth token via `browserLocalPersistence`
-- Sesi login memakai cookie `httpOnly` (di-set lewat `app/api/auth/session/route.ts`, bukan `document.cookie` langsung), dengan flag `Secure` aktif otomatis di production HTTPS dan `sameSite: 'lax'`
-- Header keamanan lengkap (`CSP`, `X-Frame-Options`, `HSTS`, dll.) diterapkan lewat `next.config.ts` ke semua route
+- **Keamanan data ada di `firestore.rules`** (daftar UID, kunci global/blok/histori, riwayat hanya bisa ditambah). Aturan wajib dipasang ke proyek Firebase; pasang **setelah** versi aplikasi yang sesuai ter-deploy
+- Aplikasi **tidak menyimpan kata sandi**. Sesi Firebase tetap aktif di perangkat (tombol "Lanjutkan sebagai"), dan setelah "Keluar" kata sandi diisi oleh pengelola sandi peramban. Perangkat tetap harus dikunci layar
+- Cookie `dhkp_session` hanya pengalih tampilan dan tidak diverifikasi; bukan pengaman
+- CSP produksi masih mengizinkan `unsafe-inline` (skrip inline Next.js)
+- NOP dan Nomor Induk di-mask di tabel, dan NOP disamarkan dari URL analitik
+- Batasi API key Firebase ke domain aplikasi dan aktifkan App Check
 
 ---
 
@@ -298,6 +308,16 @@ Proprietary — Pemerintah Desa Karang Sengon, Kecamatan Klabang, Kabupaten Bond
 ## Riwayat Perubahan
 
 Format mengikuti [Semantic Versioning](https://semver.org/lang/id/): `MAJOR.MINOR.PATCH`.
+
+### v1.2.0 — 2026-12-23
+
+Perbaikan hasil audit menyeluruh.
+
+- **Data:** impor tidak lagi menimpa kolom yang tidak ada atau menjadikan angka tak terbaca sebagai 0; tanggal tetap utuh setelah ekspor–impor; setiap perubahan dan riwayatnya ditulis dalam satu batch; histori tanah tidak bisa tertimpa; kunci ditegakkan di aturan Firestore.
+- **Fitur:** cadangan lengkap dan pemulihan, salin data ke tahun baru, mode offline yang tidak menggantung, tombol "Lanjutkan" di halaman masuk.
+- **Tampilan:** cetak DHKP tidak meluap, utility Tailwind berfungsi kembali, kontras dan area sentuh diperbesar, dialog bisa dipakai dengan papan ketik, tema mengikuti sistem.
+- **Keamanan:** kata sandi tidak lagi disimpan aplikasi (diserahkan ke pengelola sandi peramban); HTML cetak di-escape, `unsafe-eval` dihapus di produksi, NOP disamarkan dari analitik.
+- **Proyek:** Next.js 16.5, React 19.3, Firebase 13, Zod 4; tes, CI, dan `package-lock.json`.
 
 ### v1.1.0 — 2026-08-13
 **Scope: Fitur baru Tandai Lunas Massal, perbaikan sumber kebenaran versi aplikasi**

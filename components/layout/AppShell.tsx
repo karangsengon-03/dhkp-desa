@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { onLateWriteError } from '@/lib/write';
+import { useToast } from '@/components/ui/Toast';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
@@ -75,6 +77,14 @@ export function AppShell({ children }: AppShellProps) {
   const { user, loading } = useAuth();
   const router = useRouter();
   useNetworkStatus();
+  const { showToast } = useToast();
+
+  // Perubahan yang dibuat offline bisa ditolak server belakangan (misalnya
+  // data keburu dikunci) — beri tahu, jangan hilang diam-diam
+  useEffect(
+    () => onLateWriteError(() => showToast('Perubahan yang tertunda DITOLAK server dan dibatalkan. Periksa status kunci lalu ulangi.', 'danger')),
+    [showToast],
+  );
 
   useEffect(() => {
     if (!loading && !user) {
@@ -89,7 +99,7 @@ export function AppShell({ children }: AppShellProps) {
   const userName = user.displayName || user.email?.split('@')[0] || 'Pengguna';
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--c-bg)' }}>
+    <div className="app-shell" style={{ minHeight: '100vh', background: 'var(--c-bg)' }}>
       {/* Skip link aksesibilitas */}
       <a
         href="#main-content"

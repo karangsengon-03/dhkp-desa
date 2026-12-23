@@ -8,11 +8,13 @@ interface CheckboxProps {
   onChange: (checked: boolean) => void;
   disabled?: boolean;
   label?: string;
+  /** Nama untuk pembaca layar bila tidak ada label yang tampak */
+  ariaLabel?: string;
   /** Untuk state "sebagian terpilih" (indeterminate) — dipakai checkbox "pilih semua" */
   indeterminate?: boolean;
 }
 
-export function Checkbox({ checked, onChange, disabled = false, label, indeterminate = false }: CheckboxProps) {
+export function Checkbox({ checked, onChange, disabled = false, label, ariaLabel, indeterminate = false }: CheckboxProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
@@ -31,6 +33,7 @@ export function Checkbox({ checked, onChange, disabled = false, label, indetermi
         <input
           ref={inputRef}
           type="checkbox"
+          aria-label={ariaLabel}
           className="sr-only"
           checked={checked}
           disabled={disabled}

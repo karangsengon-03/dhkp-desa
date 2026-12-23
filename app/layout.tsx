@@ -3,8 +3,7 @@ import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { ToastProvider } from '@/components/ui/Toast';
 import { UpdateBanner } from '@/components/ui/UpdateBanner';
-import { Analytics } from '@vercel/analytics/react';
-import { SpeedInsights } from '@vercel/speed-insights/next';
+import { Telemetry } from '@/components/shared/Telemetry';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin', 'latin-ext'],
@@ -35,7 +34,6 @@ export const viewport: Viewport = {
   themeColor: '#1E3A5F',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -73,8 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <UpdateBanner />
           {children}
         </ToastProvider>
-        <Analytics />
-        <SpeedInsights />
+        <Telemetry />
       </body>
     </html>
   );

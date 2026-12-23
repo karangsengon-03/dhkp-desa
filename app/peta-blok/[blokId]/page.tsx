@@ -11,8 +11,12 @@ import { AppShell } from '@/components/layout/AppShell';
 import { usePetaBlokList, usePetaPin } from '@/hooks/usePetaBlok';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/Toast';
-import { getDHKP, getPetaBlokImage, savePetaBlokImage, updatePetaBlok, addPetaPin, updatePetaPin, deletePetaPin } from '@/lib/firestore';
-import { compressImage, formatFileSize } from '@/lib/imageCompress';
+import { getDHKP, getPetaBlokImage, savePetaBlokImage, setPetaBlokLock, addPetaPin, updatePetaPin, deletePetaPin } from '@/lib/firestore';
+import { compressToLimit, formatFileSize } from '@/lib/imageCompress';
+import { savedMessage } from '@/lib/write';
+import { useGlobalLock } from '@/hooks/useGlobalLock';
+import { LoadError } from '@/components/ui/LoadError';
+import { LockBanner } from '@/components/dhkp/LockBanner';
 import { PinPopup } from '@/components/peta-blok/PinPopup';
 import { PinForm } from '@/components/peta-blok/PinForm';
 import { DHKPRecord, PetaPin } from '@/types';
@@ -25,8 +29,9 @@ export default function PetaBlokDetailPage() {
   const router            = useRouter();
   const { user }          = useAuth();
   const { showToast }     = useToast();
-  const { bloks }         = usePetaBlokList();
-  const { pins, loading: pinsLoading } = usePetaPin(blokId);
+  const { bloks, loading: bloksLoading, error: bloksError, retry: retryBloks } = usePetaBlokList();
+  const { pins, loading: pinsLoading, error: pinsError, retry: retryPins } = usePetaPin(blokId);
+  const globalLock        = useGlobalLock();
 
   const blok = bloks.find((b) => b.id === blokId);
 
@@ -45,35 +50,33 @@ export default function PetaBlokDetailPage() {
   const fileInputRef    = useRef<HTMLInputElement>(null);
   const tahun           = new Date().getFullYear();
   const userName        = user?.displayName ?? user?.email ?? 'Admin';
-  const isLocked        = blok?.isLocked ?? false;
+  const blokLocked      = blok?.isLocked ?? false;
+  // Kunci global maupun kunci blok sama-sama menutup perubahan
+  const isLocked        = blokLocked || globalLock.isLocked;
 
   // Load gambar & semua record DHKP
   useEffect(() => {
-    getPetaBlokImage(blokId).then((src) => {
-      setImgSrc(src);
-      setImgLoadedFor(blokId);
-    });
-    getDHKP(tahun).then(setAllRecords);
-  }, [blokId, tahun]);
+    getPetaBlokImage(blokId)
+      .then(setImgSrc)
+      .catch(() => showToast('Gagal memuat gambar peta. Periksa koneksi.', 'danger'))
+      .finally(() => setImgLoadedFor(blokId));
+    // Awal tahun, data tahun berjalan mungkin belum disiapkan
+    getDHKP(tahun)
+      .then((records) => (records.length > 0 ? records : getDHKP(tahun - 1)))
+      .then(setAllRecords)
+      .catch(() => showToast('Gagal memuat data DHKP.', 'danger'));
+  }, [blokId, tahun, showToast]);
 
   // Upload foto baru
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !blok) return;
     setUploading(true);
     try {
-      const result = await compressImage(file, 1500, 0.82);
-      if (result.sizeKB > 950) {
-        // Re-compress agresif jika masih terlalu besar
-        const retry = await compressImage(file, 1200, 0.70);
-        await savePetaBlokImage(blokId, retry.dataUrl, retry.sizeKB, file.name);
-        setImgSrc(retry.dataUrl);
-        showToast(`Gambar dikompresi ke ${formatFileSize(retry.sizeKB)} dan disimpan.`, 'success');
-      } else {
-        await savePetaBlokImage(blokId, result.dataUrl, result.sizeKB, file.name);
-        setImgSrc(result.dataUrl);
-        showToast(`Gambar disimpan (${formatFileSize(result.sizeKB)}).`, 'success');
-      }
+      const result = await compressToLimit(file);
+      const status = await savePetaBlokImage(blok, result.dataUrl, result.sizeKB, file.name);
+      setImgSrc(result.dataUrl);
+      showToast(savedMessage(status, `Gambar disimpan (${formatFileSize(result.sizeKB)})`), 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal upload gambar.', 'danger');
     } finally {
@@ -93,22 +96,28 @@ export default function PetaBlokDetailPage() {
 
   // Helpers save/delete
   async function handleAddPin(data: Omit<PetaPin, 'id' | 'createdAt' | 'updatedAt'>) {
-    await addPetaPin(blokId, data);
-    showToast('Pin berhasil ditambahkan.', 'success');
+    if (!blok) return;
+    const status = await addPetaPin(blok, data);
+    showToast(savedMessage(status, 'Pin berhasil ditambahkan'), 'success');
   }
   async function handleEditPin(data: Omit<PetaPin, 'id' | 'createdAt' | 'updatedAt'>) {
-    if (!editPin) return;
-    await updatePetaPin(blokId, editPin.id, data);
-    showToast('Pin diperbarui.', 'success');
+    if (!editPin || !blok) return;
+    const status = await updatePetaPin(blok, editPin, data);
+    showToast(savedMessage(status, 'Pin diperbarui'), 'success');
   }
   async function handleDeletePin() {
-    if (!editPin) return;
-    await deletePetaPin(blokId, editPin.id);
-    showToast('Pin dihapus.', 'success');
+    if (!editPin || !blok) return;
+    const status = await deletePetaPin(blok, editPin);
+    showToast(savedMessage(status, 'Pin dihapus'), 'success');
   }
   async function handleToggleLock() {
-    await updatePetaBlok(blokId, { isLocked: !isLocked });
-    showToast(isLocked ? 'Blok dibuka untuk edit.' : 'Blok dikunci — mapping selesai.', 'success');
+    if (!blok) return;
+    try {
+      const status = await setPetaBlokLock(blok, !blokLocked);
+      showToast(savedMessage(status, blokLocked ? 'Blok dibuka untuk edit' : 'Blok dikunci — mapping selesai'), 'success');
+    } catch {
+      showToast('Gagal mengubah status kunci.', 'danger');
+    }
   }
 
   // Records terkait dengan pin yang sedang diklik
@@ -116,7 +125,16 @@ export default function PetaBlokDetailPage() {
     ? allRecords.filter((r) => selectedPin.nops.includes(r.nop))
     : [];
 
-  if (!blok && bloks.length > 0) {
+  const loadError = bloksError ?? pinsError;
+  if (loadError) {
+    return (
+      <AppShell>
+        <LoadError error={loadError} onRetry={() => { retryBloks(); retryPins(); }} />
+      </AppShell>
+    );
+  }
+
+  if (!blok && !bloksLoading) {
     return (
       <AppShell>
         <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--c-t4)' }}>
@@ -132,6 +150,7 @@ export default function PetaBlokDetailPage() {
 
   return (
     <AppShell>
+      <LockBanner lock={globalLock} />
       <div style={{ paddingBottom: 40 }}>
 
         {/* Header */}
@@ -139,7 +158,7 @@ export default function PetaBlokDetailPage() {
           <button
             onClick={() => router.push(ROUTES.petaBlok)}
             aria-label="Kembali ke daftar blok"
-            style={{ width: 40, height: 40, borderRadius: 8, background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+            style={{ width: 'var(--touch)', height: 'var(--touch)', borderRadius: 8, background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
           >
             <ArrowLeft size={18} />
           </button>
@@ -152,19 +171,19 @@ export default function PetaBlokDetailPage() {
             </p>
           </div>
           {/* Tombol Lock/Unlock */}
-          <button
+          {!globalLock.isLocked && <button
             onClick={handleToggleLock}
             style={{
-              height: 40, padding: '0 14px', borderRadius: 8,
-              background: isLocked ? 'var(--c-ok-soft)' : 'var(--c-surface-2)',
+              height: 'var(--touch)', padding: '0 14px', borderRadius: 8,
+              background: blokLocked ? 'var(--c-ok-soft)' : 'var(--c-surface-2)',
               border: '1px solid var(--c-border)',
-              color: isLocked ? 'var(--c-ok)' : 'var(--c-t2)',
+              color: blokLocked ? 'var(--c-ok)' : 'var(--c-t2)',
               fontSize: 13, fontWeight: 600, cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 6,
             }}
           >
-            {isLocked ? <><Unlock size={13} />Buka Kunci</> : <><Lock size={13} />Kunci Blok</>}
-          </button>
+            {blokLocked ? <><Unlock size={13} />Buka Kunci</> : <><Lock size={13} />Kunci Blok</>}
+          </button>}
         </div>
 
         {/* Toolbar */}
@@ -183,7 +202,7 @@ export default function PetaBlokDetailPage() {
               <button
                 onClick={() => fileInputRef.current?.click()}
                 style={{
-                  height: 36, padding: '0 12px', borderRadius: 8,
+                  height: 'var(--touch)', padding: '0 12px', borderRadius: 8,
                   background: 'transparent', border: '1px solid var(--c-border)',
                   color: 'var(--c-t2)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: 6,
@@ -194,8 +213,8 @@ export default function PetaBlokDetailPage() {
               <button
                 onClick={() => setAddModeOn((v) => !v)}
                 style={{
-                  height: 36, padding: '0 14px', borderRadius: 8,
-                  background: addModeOn ? 'var(--c-gold)' : 'var(--c-navy)',
+                  height: 'var(--touch)', padding: '0 14px', borderRadius: 8,
+                  background: addModeOn ? 'var(--c-warn-solid)' : 'var(--c-navy)',
                   border: 'none',
                   color: 'var(--c-inv)', fontSize: 13, fontWeight: 700, cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: 6,
@@ -299,22 +318,25 @@ export default function PetaBlokDetailPage() {
                 left: `${pin.xPct}%`,
                 top:  `${pin.yPct}%`,
                 transform: 'translate(-50%, -100%)',
-                background: pin.nops.length > 0 ? 'var(--c-navy)' : 'var(--c-warn)',
+                width: 44, height: 44,
+                display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+                background: 'transparent', border: 'none', padding: 0,
+                cursor: 'pointer',
+                zIndex: zIndex.raised,
+              }}
+            >
+              <span style={{
+                width: 28, height: 28,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: pin.nops.length > 0 ? 'var(--c-navy)' : 'var(--c-warn-solid)',
                 color: 'var(--c-inv)',
                 border: '2px solid var(--c-inv)',
                 borderRadius: '50% 50% 50% 0',
-                width: 28, height: 28,
                 fontSize: 10, fontWeight: 800,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                cursor: 'pointer',
                 boxShadow: '0 2px 8px rgba(0,0,0,0.35)',
-                zIndex: zIndex.raised,
-                transition: 'transform 120ms ease',
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = 'translate(-50%, -100%) scale(1.15)'; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = 'translate(-50%, -100%)'; }}
-            >
-              {pin.angkaPeta > 99 ? '99+' : pin.angkaPeta}
+              }}>
+                {pin.angkaPeta > 99 ? '99+' : pin.angkaPeta}
+              </span>
             </button>
           ))}
         </div>

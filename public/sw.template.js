@@ -110,8 +110,10 @@ self.addEventListener('fetch', (event) => {
       .then(response => {
         // Simpan ke cache hanya jika response valid (bukan error)
         if (response.ok && response.status < 400) {
+          // Salin SEKARANG; setelah dikembalikan, isi respons bisa sudah terpakai
+          const copy = response.clone();
           caches.open(PAGES_CACHE)
-            .then(cache => cache.put(request, response.clone()))
+            .then(cache => cache.put(request, copy))
             .catch(() => {});
         }
         return response;
@@ -133,62 +135,6 @@ self.addEventListener('fetch', (event) => {
           statusText: 'Service Unavailable',
           headers: { 'Content-Type': 'text/plain' },
         });
-      })
-  );
-});
-
-
-// ── Fetch ──
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  const url = new URL(request.url);
-
-  // Abaikan non-GET dan request luar origin
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-
-  // API Firestore — selalu network, jangan di-cache
-  if (url.hostname.includes('firestore') || url.hostname.includes('firebase')) return;
-
-  // Static assets (_next/static, icons, manifest) → cache-first
-  if (
-    url.pathname.startsWith('/_next/static/') ||
-    url.pathname.startsWith('/icons/') ||
-    url.pathname === '/manifest.json' ||
-    url.pathname === '/favicon-32x32.png' ||
-    url.pathname === '/apple-touch-icon.png'
-  ) {
-    event.respondWith(
-      caches.open(STATIC_CACHE).then(cache =>
-        cache.match(request).then(cached => {
-          if (cached) return cached;
-          return fetch(request).then(response => {
-            if (response.ok) cache.put(request, response.clone());
-            return response;
-          });
-        })
-      )
-    );
-    return;
-  }
-
-  // Halaman → network-first, fallback ke cache lalu /offline
-  event.respondWith(
-    fetch(request)
-      .then(response => {
-        if (response.ok) {
-          caches.open(PAGES_CACHE).then(cache => cache.put(request, response.clone()));
-        }
-        return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
-        // Fallback ke halaman offline untuk navigasi HTML
-        if (request.headers.get('Accept')?.includes('text/html')) {
-          const offlineCached = await caches.match('/offline');
-          if (offlineCached) return offlineCached;
-        }
-        return new Response('Tidak ada koneksi internet.', { status: 503, statusText: 'Offline' });
       })
   );
 });

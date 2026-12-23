@@ -1,6 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { LoadError } from '@/components/ui/LoadError';
+import { tahunList } from '@/lib/years';
+import { ROUTES } from '@/lib/routes';
 import { AppShell } from '@/components/layout/AppShell';
 import { useDHKP } from '@/hooks/useDHKP';
 import { useGlobalLock } from '@/hooks/useGlobalLock';
@@ -11,11 +15,11 @@ import {
 import { formatRupiah } from '@/lib/format';
 
 const CURRENT_YEAR = new Date().getFullYear();
-const TAHUN_LIST = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
+const TAHUN_LIST = tahunList();
 
 export default function DashboardPage() {
   const [tahun, setTahun] = useState(CURRENT_YEAR);
-  const { records, loading } = useDHKP(tahun);
+  const { records, loading, error, retry } = useDHKP(tahun);
   const lock = useGlobalLock();
 
   const total        = records.length;
@@ -58,7 +62,9 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {loading ? (
+      {error ? (
+        <LoadError error={error} onRetry={retry} />
+      ) : loading ? (
         <>
           {/* Skeleton stat cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5 mb-6">
@@ -131,9 +137,18 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          {records.length === 0 && (
+            <div className="card p-5" style={{ fontSize: 'var(--t-sm)', color: 'var(--c-t2)' }}>
+              Belum ada data tahun {tahun}.{' '}
+              <Link href={ROUTES.data} style={{ color: 'var(--c-navy-icon)', fontWeight: 700, textDecoration: 'underline' }}>
+                Buka Data DHKP
+              </Link>{' '}
+              untuk menyalin dari tahun sebelumnya atau menambah data.
+            </div>
+          )}
+
           {/* 6 stat cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 20 }}
-            className="sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" style={{ gap: 20 }}>
             <StatCard icon={<Users size={22} />}
               iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
               label="Total Objek" value={total} />
@@ -155,8 +170,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Finance cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 20 }}
-            className="sm:grid-cols-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3" style={{ gap: 20 }}>
             <FinCard icon={<Banknote size={20} />}
               iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
               label="Total Pajak Terhutang" value={formatRupiah(totalPajak)} valueColor="var(--c-navy-icon)" />

@@ -16,9 +16,6 @@
 import {
   signInWithEmailAndPassword,
   signOut,
-  updatePassword,
-  EmailAuthProvider,
-  reauthenticateWithCredential,
   browserLocalPersistence,
   setPersistence,
 } from 'firebase/auth';
@@ -61,54 +58,38 @@ export async function logout() {
   if (typeof sessionStorage !== 'undefined') {
     sessionStorage.removeItem('dhkp_session_auth');
   }
-  // Sengaja TIDAK hapus dhkp_saved_user — email & password tetap tersimpan
-  // untuk kemudahan login ulang. Apps ini hanya diakses admin internal desa.
   return signOut(auth);
 }
 
-export async function changePassword(currentPassword: string, newPassword: string) {
-  const user = auth.currentUser;
-  if (!user || !user.email) throw new Error('Tidak ada user yang login');
-  const credential = EmailAuthProvider.credential(user.email, currentPassword);
-  await reauthenticateWithCredential(user, credential);
-  return updatePassword(user, newPassword);
-}
-
 /**
- * Simpan kredensial ke localStorage untuk fitur "Ingat email & kata sandi".
- * Apps ini adalah internal tool admin desa — tidak ada data sensitif warga di sini.
- * Keamanan data warga ada di Firestore Security Rules (UID allowlist).
+ * Aplikasi tidak menyimpan kata sandi; itu tugas pengelola sandi peramban.
+ * Versi lama menyimpannya sebagai teks biasa di localStorage. Salinan itu dipakai
+ * untuk mengisi formulir satu kali lagi, lalu dihapus setelah berhasil masuk.
  */
-export function getSavedCredentials(): { email: string; password: string; displayName: string } | null {
+const LEGACY_KEY = 'dhkp_saved_user';
+
+export function getLegacyCredentials(): { email?: string; password?: string } | null {
   if (typeof window === 'undefined') return null;
-  const saved = localStorage.getItem('dhkp_saved_user');
-  if (!saved) return null;
   try {
-    return JSON.parse(saved) as { email: string; password: string; displayName: string };
+    return JSON.parse(localStorage.getItem(LEGACY_KEY) ?? 'null');
   } catch {
     return null;
   }
 }
 
-export function saveCredentials(email: string, password: string, displayName: string): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem('dhkp_saved_user', JSON.stringify({ email, password, displayName }));
+export function removeLegacyCredentials(): void {
+  localStorage.removeItem(LEGACY_KEY);
 }
 
-// Alias backward-compat untuk komponen yang masih pakai nama lama
-export const getSavedUser = getSavedCredentials;
+type PasswordCredentialCtor = new (data: { id: string; password: string }) => Credential;
 
-export function saveUser(email: string, displayName: string): void {
-  if (typeof window === 'undefined') return;
-  const existing = getSavedCredentials();
-  localStorage.setItem('dhkp_saved_user', JSON.stringify({
-    email,
-    password:    existing?.password ?? '',
-    displayName,
-  }));
-}
-
-export function clearSavedUser(): void {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem('dhkp_saved_user');
+/** Minta peramban menawarkan "Simpan kata sandi" (Chrome/Edge; lainnya otomatis dari formulir) */
+export async function offerPasswordSave(email: string, password: string): Promise<void> {
+  const Ctor = (window as unknown as { PasswordCredential?: PasswordCredentialCtor }).PasswordCredential;
+  if (!Ctor) return;
+  try {
+    await navigator.credentials.store(new Ctor({ id: email, password }));
+  } catch {
+    // Ditolak atau tidak didukung: tidak menghalangi masuk
+  }
 }

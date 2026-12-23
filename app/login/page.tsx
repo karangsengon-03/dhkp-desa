@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { loginWithEmail, getSavedCredentials, saveCredentials } from '@/lib/auth';
+import { loginWithEmail, getLegacyCredentials, removeLegacyCredentials, offerPasswordSave } from '@/lib/auth';
 import { useToast } from '@/components/ui/Toast';
 import { ROUTES } from '@/lib/routes';
 
@@ -17,14 +17,11 @@ export default function LoginPage() {
   const router = useRouter();
   const { showToast } = useToast();
 
-  // Pre-fill dari localStorage via lazy initializer — tapi TIDAK auto-login.
-  // Dibaca sekali saat mount pertama (bukan di useEffect), localStorage
-  // di-parse sekali lalu didistribusikan ke tiga state agar tidak 3x parse.
-  const [initialCreds] = useState(() => getSavedCredentials());
-  const [email, setEmail]       = useState(initialCreds?.email ?? '');
-  const [password, setPassword] = useState(initialCreds?.password ?? '');
+  // Salinan lama dari versi sebelumnya, hanya untuk mengisi formulir sekali lagi
+  const [legacy] = useState(() => getLegacyCredentials());
+  const [email, setEmail]       = useState(legacy?.email ?? '');
+  const [password, setPassword] = useState(legacy?.password ?? '');
   const [showPass, setShowPass] = useState(false);
-  const [remember, setRemember] = useState(Boolean(initialCreds?.email));
   const [submitting, setSubmitting] = useState(false);
 
   // Auto-redirect HANYA jika user sudah klik Masuk di tab ini
@@ -45,7 +42,8 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await loginWithEmail(email, password);
-      if (remember) saveCredentials(email, password, email.split('@')[0]);
+      void offerPasswordSave(email, password);
+      removeLegacyCredentials();
       // Set flag: user sudah login secara eksplisit di tab ini
       sessionStorage.setItem(SESSION_KEY, '1');
       showToast('Berhasil masuk ke sistem', 'success');
@@ -54,6 +52,15 @@ export default function LoginPage() {
       showToast('Email atau kata sandi salah', 'danger');
       setSubmitting(false);
     }
+  }
+
+  /** Sesi Firebase masih tersimpan di perangkat — bekerja juga saat offline */
+  function handleContinue() {
+    sessionStorage.setItem(SESSION_KEY, '1');
+    // Cookie penanda untuk proxy; saat offline service worker yang melayani
+    fetch('/api/auth/session', { method: 'POST' })
+      .catch(() => {})
+      .finally(() => router.replace(ROUTES.dashboard));
   }
 
   if (loading) return null;
@@ -97,6 +104,17 @@ export default function LoginPage() {
             Masuk ke Sistem
           </p>
 
+          {user && (
+            <div style={{ marginBottom: 20 }}>
+              <button type="button" onClick={handleContinue} className="btn btn-primary" style={{ width: '100%', height: 52, justifyContent: 'center', fontSize: 16 }}>
+                <LogIn size={18} /> Lanjutkan sebagai {user.email?.split('@')[0]}
+              </button>
+              <p style={{ textAlign: 'center', marginTop: 12, fontSize: 14, color: 'var(--c-t3)' }}>
+                atau masuk dengan akun lain
+              </p>
+            </div>
+          )}
+
           <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
             {/* Email */}
@@ -110,7 +128,8 @@ export default function LoginPage() {
                 placeholder="nama@desa.go.id"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                autoComplete="email"
+                name="username"
+                autoComplete="username"
                 required
                 className="login-input"
               />
@@ -128,6 +147,7 @@ export default function LoginPage() {
                   placeholder="••••••••"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
+                  name="password"
                   autoComplete="current-password"
                   required
                   className="login-input"
@@ -136,7 +156,6 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPass(v => !v)}
-                  tabIndex={-1}
                   aria-label={showPass ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                   style={{
                     position: 'absolute', right: 0, top: 0,
@@ -152,18 +171,9 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Ingat kredensial */}
-            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '4px 0' }}>
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={e => setRemember(e.target.checked)}
-                style={{ width: 18, height: 18, flexShrink: 0, cursor: 'pointer', accentColor: 'var(--c-navy)' }}
-              />
-              <span style={{ fontSize: 14, color: 'var(--c-t3)', userSelect: 'none' }}>
-                Ingat email &amp; kata sandi
-              </span>
-            </label>
+            <p style={{ fontSize: 14, color: 'var(--c-t3)' }}>
+              Jika peramban menawarkan menyimpan kata sandi, pilih <strong>Simpan</strong>.
+            </p>
 
             {/* Tombol Masuk */}
             <button

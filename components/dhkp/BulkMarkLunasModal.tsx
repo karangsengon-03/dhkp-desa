@@ -6,7 +6,8 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { DHKPRecord } from '@/types';
 import { formatRupiah } from '@/lib/format';
-import { bulkMarkLunas } from '@/lib/firestore';
+import { bulkMarkLunas, PartialWriteError } from '@/lib/firestore';
+import { savedMessage } from '@/lib/write';
 import { useToast } from '@/components/ui/Toast';
 
 type Kriteria = 'nomor' | 'namaWajibPajak' | 'alamatObjekPajak' | 'dikelolaOleh';
@@ -27,7 +28,6 @@ interface BulkMarkLunasModalProps {
   /** ID record yang sudah dicentang manual dari tabel (mode manual) */
   manualSelectedIds: Set<string>;
   tahun: number;
-  currentUser: string;
   onDone: () => void;
 }
 
@@ -46,7 +46,7 @@ function parseNomorRange(input: string): [number, number] | null {
 }
 
 export function BulkMarkLunasModal({
-  open, onClose, records, manualSelectedIds, tahun, currentUser, onDone,
+  open, onClose, records, manualSelectedIds, tahun, onDone,
 }: BulkMarkLunasModalProps) {
   const { showToast } = useToast();
   const [mode, setMode]         = useState<Mode>('manual');
@@ -109,16 +109,19 @@ export function BulkMarkLunasModal({
     if (matched.length === 0) return;
     setSubmitting(true);
     try {
-      await bulkMarkLunas(
-        tahun,
-        matched.map(r => ({ id: r.id, namaWajibPajak: r.namaWajibPajak, statusLunas: r.statusLunas, tanggalBayar: r.tanggalBayar })),
-        currentUser,
-      );
-      showToast(`${matched.length} data berhasil ditandai lunas`, 'success');
+      const { done, status } = await bulkMarkLunas(tahun, matched);
+      showToast(savedMessage(status, `${done} data berhasil ditandai lunas`), 'success');
       onDone();
-      handleClose();
-    } catch {
-      showToast('Gagal menandai lunas — coba lagi', 'danger');
+      setQueryText('');
+      setMode('manual');
+      onClose();
+    } catch (error) {
+      showToast(
+        error instanceof PartialWriteError && error.done > 0
+          ? `Hanya ${error.done} data yang tersimpan. Periksa sisanya lalu ulangi.`
+          : 'Gagal menandai lunas. Periksa apakah data sedang dikunci.',
+        'danger',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -268,7 +271,8 @@ function KriteriaForm({ kriteria, onKriteriaChange, queryText, onQueryChange, su
         <div className="relative">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--c-t4)' }} />
           <input
-            className="input-field pl-9"
+            className="input-field"
+            style={{ paddingLeft: 36 }}
             inputMode={kriteria === 'nomor' ? 'numeric' : 'text'}
             placeholder={kriteria === 'nomor' ? 'mis. 5-20' : 'mis. Sutopo'}
             value={queryText}

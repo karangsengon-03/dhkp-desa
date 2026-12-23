@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 
 /**
  * proxy.ts  (Next.js 16+ mengganti konvensi "middleware.ts" → "proxy.ts")
- * Proteksi route server-side untuk DHKP Desa Karang Sengon.
+ * Pengalih tampilan untuk DHKP Desa Karang Sengon — BUKAN pengaman.
  *
- * Strategi: cek cookie penanda sesi "dhkp_session" yang di-set saat login
- * via POST /api/auth/session. Keamanan data tetap dijamin Firestore Security
- * Rules (UID allowlist) — bukan Firebase Admin token verification.
+ * Cookie "dhkp_session" hanya penanda agar pengunjung baru diarahkan ke halaman
+ * masuk. Isinya tidak diverifikasi dan bisa dibuat siapa saja. Halaman tidak
+ * memuat data apa pun tanpa login Firebase; keamanan data sepenuhnya ada di
+ * Firestore Security Rules (UID allowlist).
  */
 
 const PUBLIC_PATHS = ['/login', '/offline', '/api/'];

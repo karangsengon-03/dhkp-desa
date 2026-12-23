@@ -1,32 +1,36 @@
-import { collection, addDoc, getDocs, query, orderBy, serverTimestamp } from 'firebase/firestore';
+/**
+ * Pembacaan riwayat perubahan. Penulisan dilakukan di lib/write.ts (addLog),
+ * selalu dalam batch yang sama dengan perubahan datanya.
+ */
+
+import {
+  collection, getDocs, limit, query, orderBy, startAfter,
+  QueryConstraint, QueryDocumentSnapshot,
+} from 'firebase/firestore';
 import { db } from './firebase';
 import { ChangelogEntry } from '@/types';
 
-export async function logChange(
-  recordId: string,
-  tahun: number,
-  namaWajibPajak: string,
-  editedBy: string,
-  field: string,
-  nilaiLama: string | number | boolean,
-  nilaiBaru: string | number | boolean
-): Promise<void> {
-  const ref = collection(db, 'changelog');
-  await addDoc(ref, {
-    recordId,
-    tahun,
-    namaWajibPajak,
-    editedBy,
-    field,
-    nilaiLama,
-    nilaiBaru,
-    editedAt: serverTimestamp(),
-  });
+export const CHANGELOG_PAGE_SIZE = 200;
+
+export interface ChangelogPage {
+  entries: ChangelogEntry[];
+  /** null bila sudah tidak ada data berikutnya */
+  cursor: QueryDocumentSnapshot | null;
 }
 
+export async function getChangelogPage(after?: QueryDocumentSnapshot | null): Promise<ChangelogPage> {
+  const constraints: QueryConstraint[] = [orderBy('editedAt', 'desc')];
+  if (after) constraints.push(startAfter(after));
+  constraints.push(limit(CHANGELOG_PAGE_SIZE));
+  const snap = await getDocs(query(collection(db, 'changelog'), ...constraints));
+  return {
+    entries: snap.docs.map((d) => ({ id: d.id, ...d.data() } as ChangelogEntry)),
+    cursor: snap.size === CHANGELOG_PAGE_SIZE ? snap.docs[snap.docs.length - 1] : null,
+  };
+}
+
+/** Seluruh riwayat — hanya untuk ekspor dan cadangan. */
 export async function getChangelog(): Promise<ChangelogEntry[]> {
-  const ref = collection(db, 'changelog');
-  const q = query(ref, orderBy('editedAt', 'desc'));
-  const snap = await getDocs(q);
+  const snap = await getDocs(query(collection(db, 'changelog'), orderBy('editedAt', 'desc')));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() } as ChangelogEntry));
 }

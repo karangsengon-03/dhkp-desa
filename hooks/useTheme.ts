@@ -14,14 +14,22 @@ function notify() {
   for (const listener of listeners) listener();
 }
 
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
 function subscribe(callback: () => void) {
   listeners.add(callback);
-  return () => listeners.delete(callback);
+  const media = window.matchMedia(DARK_QUERY);
+  media.addEventListener('change', callback);
+  return () => {
+    listeners.delete(callback);
+    media.removeEventListener('change', callback);
+  };
 }
 
 function getSnapshot(): Theme {
   const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
-  return saved || 'light';
+  // Sama dengan skrip anti-kedip di app/layout.tsx
+  return saved || (window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light');
 }
 
 // Server tidak punya localStorage — snapshot server & hydration render

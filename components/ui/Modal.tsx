@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { zIndex } from '@/tokens';
+import { useDialog } from '@/hooks/useDialog';
 
 interface ModalProps {
   open: boolean;
@@ -25,20 +26,9 @@ const sizeMaxWidth: Record<string, string> = {
 
 function ModalContent({ open, onClose, title, children, size = 'md', hideClose = false, footer }: ModalProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    // Lock scroll: tambah overflow:hidden ke html saja — TIDAK position:fixed body
-    // agar posisi scroll halaman tidak berubah saat modal dibuka
-    const html = document.documentElement;
-    const scrollbarWidth = window.innerWidth - html.clientWidth;
-    html.style.overflow = 'hidden';
-    if (scrollbarWidth > 0) html.style.paddingRight = `${scrollbarWidth}px`;
-    return () => {
-      html.style.overflow = '';
-      html.style.paddingRight = '';
-    };
-  }, [open]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useDialog(panelRef, onClose, open);
 
   function handleOverlayClick(e: React.MouseEvent) {
     if (e.target === overlayRef.current) onClose();
@@ -72,6 +62,11 @@ function ModalContent({ open, onClose, title, children, size = 'md', hideClose =
       `}</style>
 
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        tabIndex={-1}
         className="modal-panel"
         style={{
           position: 'relative',
@@ -102,7 +97,7 @@ function ModalContent({ open, onClose, title, children, size = 'md', hideClose =
             flexShrink: 0,
           }}>
             {title && (
-              <h3 style={{ fontSize: 'var(--t-lg)', fontWeight: 700, color: 'var(--c-t1)' }}>
+              <h3 id={titleId} style={{ fontSize: 'var(--t-lg)', fontWeight: 700, color: 'var(--c-t1)' }}>
                 {title}
               </h3>
             )}

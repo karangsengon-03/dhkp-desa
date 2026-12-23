@@ -6,8 +6,11 @@ import { LockBanner } from '@/components/dhkp/LockBanner';
 import { PrintRekapHeader } from '@/components/print/PrintRekapHeader';
 import { PrintDHKP } from '@/components/print/PrintDHKP';
 import { useGlobalLock } from '@/hooks/useGlobalLock';
-import { getDHKP, getAppInfo } from '@/lib/firestore';
-import { DHKPRecord, AppInfo } from '@/types';
+import { getAppInfo } from '@/lib/firestore';
+import { useDHKP } from '@/hooks/useDHKP';
+import { LoadError } from '@/components/ui/LoadError';
+import { tahunList } from '@/lib/years';
+import { AppInfo } from '@/types';
 import { formatRupiah } from '@/lib/format';
 import {
   Users, CheckCircle, XCircle, Banknote, TrendingUp,
@@ -15,7 +18,7 @@ import {
 } from 'lucide-react';
 
 const CURRENT_YEAR = new Date().getFullYear();
-const YEAR_OPTIONS = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
+const YEAR_OPTIONS = tahunList();
 
 function ProgressBar({ persen }: { persen: number }) {
   const color = persen >= 75 ? 'var(--c-ok)' : persen >= 40 ? 'var(--c-warn)' : 'var(--c-err)';
@@ -32,34 +35,26 @@ function ProgressBar({ persen }: { persen: number }) {
 export default function RekapPage() {
   const lock = useGlobalLock();
   const [tahun, setTahun] = useState(CURRENT_YEAR);
-  const [records, setRecords] = useState<DHKPRecord[]>([]);
+  const { records, loading, error, retry } = useDHKP(tahun);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
-  // loading di-derive dari perbandingan tahun yang diminta vs tahun data
-  // yang sudah selesai di-fetch, bukan useState terpisah yang di-set
-  // sinkron di body efek.
-  const [loadedTahun, setLoadedTahun] = useState<number | null>(null);
-  const loading = loadedTahun !== tahun;
   const [printMode, setPrintMode] = useState<'rekap' | 'dhkp' | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    Promise.all([getDHKP(tahun), getAppInfo()]).then(([recs, info]) => {
-      if (cancelled) return;
-      setRecords(recs);
-      setAppInfo(info);
-      setLoadedTahun(tahun);
-    });
-    return () => { cancelled = true; };
-  }, [tahun]);
+    // Kepala surat boleh kosong bila gagal dimuat; datanya tetap bisa dicetak
+    getAppInfo().then(setAppInfo).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (printMode === null) return;
-    const t = setTimeout(() => {
-      window.print();
-      const onAfter = () => { setPrintMode(null); window.removeEventListener('afterprint', onAfter); };
-      window.addEventListener('afterprint', onAfter);
-    }, 80);
-    return () => clearTimeout(t);
+    // Pendengar dipasang SEBELUM print(): di banyak peramban print() memblokir
+    // dan 'afterprint' sudah lewat ketika baris berikutnya dijalankan
+    const onAfter = () => setPrintMode(null);
+    window.addEventListener('afterprint', onAfter);
+    const t = setTimeout(() => window.print(), 80);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('afterprint', onAfter);
+    };
   }, [printMode]);
 
   const stats = useMemo(() => {
@@ -106,7 +101,7 @@ export default function RekapPage() {
             </div>
 
             {/* Toolbar: tahun + tombol cetak — item kedua flex-col, gap ke stat cards = 20px */}
-            <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', overflowX: 'auto' }}>
+            <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 'var(--t-sm)', color: 'var(--c-t3)', fontWeight: 500, flexShrink: 0 }}>Tahun:</span>
               <select
                 className="input-field"
@@ -122,7 +117,7 @@ export default function RekapPage() {
                 className="btn btn-secondary"
                 style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, flexShrink: 0, whiteSpace: 'nowrap' }}
                 onClick={() => setPrintMode('rekap')}
-                disabled={loading || records.length === 0}
+                disabled={loading || !!error || records.length === 0}
               >
                 <Printer size={14} /> Cetak Rekap
               </button>
@@ -130,7 +125,7 @@ export default function RekapPage() {
                 className="btn btn-primary"
                 style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, flexShrink: 0, whiteSpace: 'nowrap' }}
                 onClick={() => setPrintMode('dhkp')}
-                disabled={loading || records.length === 0}
+                disabled={loading || !!error || records.length === 0}
               >
                 <FileText size={14} /> Cetak DHKP
               </button>
@@ -138,7 +133,9 @@ export default function RekapPage() {
 
             <PrintRekapHeader appInfo={appInfo} tahun={tahun} />
 
-          {loading ? (
+          {error ? (
+            <LoadError error={error} onRetry={retry} />
+          ) : loading ? (
             <div className="flex justify-center items-center" style={{ padding: 'var(--s12) 0' }}>
               <RefreshCw size={28} className="animate-spin" style={{ color: 'var(--c-navy-icon)' }} />
             </div>
