@@ -267,7 +267,7 @@ Push ke `main` akan otomatis memicu build & deploy di Vercel.
 
 - **Jangan commit `.env.local`** — sudah dikecualikan via `.gitignore`
 - **Keamanan data ada di `firestore.rules`** (daftar UID, kunci global/blok/histori, riwayat hanya bisa ditambah). Aturan wajib dipasang ke proyek Firebase; pasang **setelah** versi aplikasi yang sesuai ter-deploy
-- Fitur "Ingat email & kata sandi" menyimpan **kata sandi sebagai teks biasa di localStorage** perangkat (pilihan sadar demi kemudahan). Siapa pun yang memegang perangkat atau profil peramban itu bisa membacanya. Pakai hanya di perangkat pribadi yang terkunci
+- Aplikasi **tidak menyimpan kata sandi**. Sesi Firebase tetap aktif di perangkat (tombol "Lanjutkan sebagai"), dan setelah "Keluar" kata sandi diisi oleh pengelola sandi peramban. Perangkat tetap harus dikunci layar
 - Cookie `dhkp_session` hanya pengalih tampilan dan tidak diverifikasi; bukan pengaman
 - CSP produksi masih mengizinkan `unsafe-inline` (skrip inline Next.js)
 - NOP dan Nomor Induk di-mask di tabel, dan NOP disamarkan dari URL analitik
@@ -316,7 +316,7 @@ Perbaikan hasil audit menyeluruh.
 - **Data:** impor tidak lagi menimpa kolom yang tidak ada atau menjadikan angka tak terbaca sebagai 0; tanggal tetap utuh setelah ekspor–impor; setiap perubahan dan riwayatnya ditulis dalam satu batch; histori tanah tidak bisa tertimpa; kunci ditegakkan di aturan Firestore.
 - **Fitur:** cadangan lengkap dan pemulihan, salin data ke tahun baru, mode offline yang tidak menggantung, tombol "Lanjutkan" di halaman masuk.
 - **Tampilan:** cetak DHKP tidak meluap, utility Tailwind berfungsi kembali, kontras dan area sentuh diperbesar, dialog bisa dipakai dengan papan ketik, tema mengikuti sistem.
-- **Keamanan:** HTML cetak di-escape, `unsafe-eval` dihapus di produksi, NOP disamarkan dari analitik.
+- **Keamanan:** kata sandi tidak lagi disimpan aplikasi (diserahkan ke pengelola sandi peramban); HTML cetak di-escape, `unsafe-eval` dihapus di produksi, NOP disamarkan dari analitik.
 - **Proyek:** Next.js 16.5, React 19.3, Firebase 13, Zod 4; tes, CI, dan `package-lock.json`.
 
 ### v1.1.0 — 2026-08-13
