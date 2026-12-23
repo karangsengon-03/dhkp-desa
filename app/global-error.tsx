@@ -7,7 +7,7 @@
  * WAJIB: harus menyertakan <html> dan <body> sendiri karena root layout crash.
  *
  * CATATAN ARSITEKTUR — Hex hardcoded intentional:
- * File ini tidak bisa mengakses CSS custom properties (--c-navy, --c-err, dll.)
+ * File ini tidak bisa mengakses CSS custom properties (--c-brand, --c-err, dll.)
  * dari globals.css karena root layout (yang me-load globals.css) sudah crash.
  * Hex dipakai sebagai fallback aman yang selalu bekerja tanpa stylesheet apapun.
  */
@@ -125,7 +125,7 @@ export default function GlobalError({
             gap: 8,
             height: 48,
             padding: '0 24px',
-            background: '#1E3A5F',
+            background: '#103A2E',
             color: '#ffffff',
             border: 'none',
             borderRadius: 8,

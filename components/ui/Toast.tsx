@@ -26,7 +26,7 @@ const colors: Record<ToastType, ColorConfig> = {
   success: { border: 'var(--c-ok)', icon: 'var(--c-ok)' },
   danger:  { border: 'var(--c-err)',  icon: 'var(--c-err)'  },
   warning: { border: 'var(--c-warn)', icon: 'var(--c-warn)' },
-  info:    { border: 'var(--c-navy)',    icon: 'var(--c-navy)'    },
+  info:    { border: 'var(--c-brand)',    icon: 'var(--c-brand)'    },
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -51,8 +51,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="fixed flex flex-col pointer-events-none no-print"
-        style={{ bottom: 'var(--s4)', right: 'var(--s4)', gap: 'var(--s2)', minWidth: 240, maxWidth: 360, zIndex: 70 }}  // toast — di atas semua konten termasuk modal (60)
+        className="toast-stack fixed flex flex-col pointer-events-none no-print"
+        style={{ gap: 'var(--s2)', minWidth: 240, maxWidth: 360, zIndex: 70 }}  // toast — di atas semua konten termasuk modal (60)
       >
         {toasts.map(toast => {
           const c = colors[toast.type];

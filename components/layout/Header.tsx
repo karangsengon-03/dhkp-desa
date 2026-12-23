@@ -10,6 +10,8 @@ import { useToggleLock } from '@/hooks/useToggleLock';
 import { logout } from '@/lib/auth';
 import { ROUTES } from '@/lib/routes';
 import { zIndex } from '@/tokens';
+import { Logo } from '@/components/ui/Logo';
+import { PrimaryNav } from './PrimaryNav';
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -94,7 +96,7 @@ function UserDropdown({
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{
             width: 36, height: 36, borderRadius: '50%',
-            background: 'var(--c-gold)', color: 'var(--c-navy)',
+            background: 'var(--c-accent)', color: 'var(--c-accent-text)',
             fontSize: 15, fontWeight: 800,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0,
@@ -155,70 +157,68 @@ export function Header({ onMenuClick, userName }: HeaderProps) {
     <header className="no-print" style={{
       position: 'fixed', top: 0, left: 0, right: 0, zIndex: zIndex.sticky,
       height: 'var(--header-h)',
-      background: 'var(--c-navy)',
-      borderBottom: '1px solid rgba(255,255,255,0.08)',
-      boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
+      background: 'var(--c-bg)',
+      borderBottom: '1px solid var(--c-border)',
     }}>
       <style>{`
         .hdr-btn {
           display: flex; align-items: center; justify-content: center;
           background: transparent; border: none; cursor: pointer;
-          border-radius: 8px; color: var(--c-inv);
+          border-radius: 14px; color: var(--c-t1);
           transition: background 150ms ease;
           flex-shrink: 0;
         }
-        .hdr-btn:hover { background: rgba(255,255,255,0.12) !important; }
-        .hdr-btn:active { background: rgba(255,255,255,0.20) !important; }
+        .hdr-btn:hover { background: var(--c-brand-soft); }
+        @media (max-width: 379px) { .hdr-logo { display: none; } }
       `}</style>
 
       <div style={{
         display: 'flex', alignItems: 'center', height: '100%',
-        padding: '0 16px', gap: 8,
+        maxWidth: 1280, margin: '0 auto', padding: '0 4px', gap: 2,
       }}>
-        {/* Hamburger */}
+        {/* Menu lengkap */}
         <button className="hdr-btn" onClick={onMenuClick} aria-label="Buka menu navigasi"
           style={{ width: 48, height: 48 }}>
           <Menu size={22} />
         </button>
 
         {/* Brand */}
-        <div style={{ flex: '1 1 0', minWidth: 0, lineHeight: 1 }}>
-          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--c-inv)', whiteSpace: 'nowrap' }}>DHKP</div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.60)', whiteSpace: 'nowrap', marginTop: 1 }}>Karang Sengon</div>
+        <span className="hdr-logo" style={{ marginRight: 6 }}><Logo size={32} /></span>
+        <div style={{ flex: '1 1 0', minWidth: 0, lineHeight: 1.15, overflow: 'hidden' }}>
+          <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--c-t1)', whiteSpace: 'nowrap' }}>DHKP</div>
+          <div style={{ fontSize: 11, color: 'var(--c-t3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Karang Sengon</div>
         </div>
 
+        <PrimaryNav variant="top" />
+
         {/* Controls kanan */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0 }}>
 
           {/* Lock toggle */}
           <button
-            className="hdr-btn"
             onClick={toggleLock}
             disabled={lockLoading}
             aria-label={isLocked ? `Data dikunci oleh ${lockedBy} — klik untuk buka kunci` : 'Data terbuka — klik untuk kunci'}
             title={isLocked ? `Dikunci oleh ${lockedBy}` : 'Data terbuka — klik untuk kunci'}
             style={{
-              gap: 5, padding: '0 10px', height: 48,
-              fontSize: 12, fontWeight: 600,
-              background: isLocked ? 'rgba(239,68,68,0.25)' : 'rgba(34,197,94,0.20)',
-              color: isLocked ? 'rgba(252,165,165,1)' : 'rgba(134,239,172,1)',
-              border: `1px solid ${isLocked ? 'rgba(239,68,68,0.40)' : 'rgba(34,197,94,0.35)'}`,
-              borderRadius: 8, whiteSpace: 'nowrap',
+              display: 'flex', alignItems: 'center', gap: 5, height: 48, padding: '0 9px',
+              fontSize: 13, fontWeight: 700, fontFamily: 'inherit', whiteSpace: 'nowrap',
+              background: isLocked ? 'var(--c-err-soft)' : 'var(--c-ok-soft)',
+              color: isLocked ? 'var(--c-err)' : 'var(--c-ok)',
+              border: 'none', borderRadius: 'var(--r-full)',
               opacity: lockLoading ? 0.5 : 1,
               cursor: lockLoading ? 'not-allowed' : 'pointer',
             }}
           >
-            {isLocked ? <Lock size={12} /> : <Unlock size={12} />}
-            <span style={{ marginLeft: 3 }}>{isLocked ? 'Terkunci' : 'Terbuka'}</span>
+            {isLocked ? <Lock size={14} /> : <Unlock size={14} />}
+            {isLocked ? 'Terkunci' : 'Terbuka'}
           </button>
 
           {/* Dark/Light toggle */}
           <button className="hdr-btn" onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}
-            style={{ width: 48, height: 48 }}>
-            {theme === 'dark'
-              ? <Sun size={20} color="#FFD54F" />
-              : <Moon size={20} color="rgba(255,255,255,0.80)" />}
+            style={{ width: 44, height: 48 }}>
+            {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
           </button>
 
           {/* Avatar — tampilkan user info + keluar */}
@@ -232,9 +232,9 @@ export function Header({ onMenuClick, userName }: HeaderProps) {
             style={{ padding: 0, borderRadius: '50%', width: 48, height: 48 }}
           >
             <div style={{
-              width: 34, height: 34, borderRadius: '50%',
-              background: 'var(--c-gold)', color: 'var(--c-navy)',
-              fontSize: 14, fontWeight: 800,
+              width: 36, height: 36, borderRadius: '50%',
+              background: 'var(--c-hero)', color: 'var(--c-inv)',
+              fontSize: 15, fontWeight: 800,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               userSelect: 'none', pointerEvents: 'none',
             }}>

@@ -108,7 +108,7 @@ export default function PetaBlokPage() {
               style={{
                 display: 'flex', alignItems: 'center', gap: 8,
                 height: 'var(--touch)', padding: '0 20px', borderRadius: 'var(--r-sm)',
-                background: 'var(--c-navy)', border: 'none',
+                background: 'var(--c-brand)', border: 'none',
                 color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: 'pointer',
               }}
             >
@@ -162,11 +162,11 @@ export default function PetaBlokPage() {
                 >
                   <div style={{
                     width: 44, height: 'var(--touch)', borderRadius: 10, flexShrink: 0,
-                    background: blok.hasImage ? 'var(--c-navy-soft)' : 'var(--c-surface-2)',
+                    background: blok.hasImage ? 'var(--c-brand-soft)' : 'var(--c-surface-2)',
                     border: '1px solid var(--c-border)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
-                    <Map size={20} color={blok.hasImage ? 'var(--c-navy)' : 'var(--c-t4)'} />
+                    <Map size={20} color={blok.hasImage ? 'var(--c-brand)' : 'var(--c-t4)'} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--c-t1)', marginBottom: 2 }}>
@@ -269,7 +269,7 @@ export default function PetaBlokPage() {
                 disabled={saving || !namaBlok.trim()}
                 style={{
                   flex: 2, height: 'var(--touch)', borderRadius: 'var(--r-sm)',
-                  background: 'var(--c-navy)', border: 'none',
+                  background: 'var(--c-brand)', border: 'none',
                   color: 'var(--c-inv)', fontSize: 14, fontWeight: 700,
                   cursor: saving || !namaBlok.trim() ? 'not-allowed' : 'pointer',
                   opacity: saving || !namaBlok.trim() ? 0.6 : 1,
@@ -305,7 +305,7 @@ export default function PetaBlokPage() {
             />
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
               <button onClick={() => setEditId(null)} style={{ flex: 1, height: 'var(--touch)', borderRadius: 'var(--r-sm)', background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
-              <button onClick={handleRename} disabled={saving || !editNama.trim()} style={{ flex: 2, height: 'var(--touch)', borderRadius: 'var(--r-sm)', background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
+              <button onClick={handleRename} disabled={saving || !editNama.trim()} style={{ flex: 2, height: 'var(--touch)', borderRadius: 'var(--r-sm)', background: 'var(--c-brand)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
                 {saving ? 'Menyimpan...' : 'Simpan'}
               </button>
             </div>

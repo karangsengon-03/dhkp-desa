@@ -225,7 +225,7 @@ export function PinForm({
                       title="Klik untuk hapus"
                       style={{
                         padding: '4px 10px', borderRadius: 20,
-                        background: 'var(--c-navy)', color: 'var(--c-inv)',
+                        background: 'var(--c-brand)', color: 'var(--c-inv)',
                         fontSize: 12, fontWeight: 600, border: 'none', cursor: 'pointer',
                         display: 'flex', alignItems: 'center', gap: 6,
                       }}
@@ -257,15 +257,15 @@ export function PinForm({
                       style={{
                         display: 'flex', alignItems: 'center', gap: 10,
                         width: '100%', padding: '10px 12px',
-                        background: selected ? 'var(--c-navy-soft)' : 'transparent',
+                        background: selected ? 'var(--c-brand-soft)' : 'transparent',
                         border: 'none', borderBottom: '1px solid var(--c-border)',
                         cursor: 'pointer', textAlign: 'left',
                       }}
                     >
                       <div style={{
                         width: 20, height: 20, borderRadius: 4, flexShrink: 0,
-                        border: `2px solid ${selected ? 'var(--c-navy)' : 'var(--c-border-md)'}`,
-                        background: selected ? 'var(--c-navy)' : 'transparent',
+                        border: `2px solid ${selected ? 'var(--c-brand)' : 'var(--c-border-md)'}`,
+                        background: selected ? 'var(--c-brand)' : 'transparent',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                       }}>
                         {selected && <div style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--c-inv)' }} />}
@@ -347,7 +347,7 @@ export function PinForm({
             disabled={saving}
             style={{
               flex: 2, height: 'var(--touch)', borderRadius: 'var(--r-sm)',
-              background: 'var(--c-navy)', border: 'none',
+              background: 'var(--c-brand)', border: 'none',
               color: 'var(--c-inv)', fontSize: 14, fontWeight: 700,
               cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1,
             }}

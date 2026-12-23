@@ -12,6 +12,7 @@ import { useGlobalLock } from '@/hooks/useGlobalLock';
 import { useDialog } from '@/hooks/useDialog';
 import { logout } from '@/lib/auth';
 import { ROUTES } from '@/lib/routes';
+import { Logo } from '@/components/ui/Logo';
 
 interface SidebarProps {
   open: boolean;
@@ -31,13 +32,13 @@ const NAV = [
 ];
 
 const S = {
-  bg:        'var(--c-navy)',
+  bg:        'var(--c-hero)',
   border:    'rgba(255,255,255,0.10)',
   text:      'var(--c-inv)',
   textSub:   'rgba(255,255,255,0.60)',
   textFaint: 'rgba(255,255,255,0.40)',
   active:    'rgba(255,255,255,0.16)',
-  gold:      'var(--c-gold)',
+  gold:      'var(--c-accent)',
   danger:    'rgba(252,165,165,1)',   // teks merah muda di atas bg navy gelap
   logout:    'rgba(255,190,190,0.85)',
 };
@@ -94,9 +95,12 @@ export function Sidebar({ open, onClose, userName }: SidebarProps) {
           borderBottom: `1px solid ${S.border}`,
           flexShrink: 0,
         }}>
-          <div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: S.text, lineHeight: 1.2 }}>DHKP</div>
-            <div style={{ fontSize: 12, color: S.textSub, marginTop: 2 }}>Desa Karang Sengon</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <Logo size={42} ring />
+            <div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: S.text, lineHeight: 1.2 }}>DHKP</div>
+              <div style={{ fontSize: 12, color: S.textSub, marginTop: 2 }}>Desa Karang Sengon</div>
+            </div>
           </div>
           <button
             onClick={onClose}

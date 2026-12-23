@@ -97,7 +97,7 @@ export function SeksiCadangan() {
   return (
     <div className="card" style={{ padding: 'var(--s5)' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: 'var(--s4)' }}>
-        <div style={{ width: 48, height: 48, borderRadius: 'var(--r-md)', background: 'var(--c-navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginBottom: 'var(--s3)' }}>
+        <div style={{ width: 48, height: 48, borderRadius: 'var(--r-md)', background: 'var(--c-brand)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginBottom: 'var(--s3)' }}>
           <Download size={20} style={{ color: 'var(--c-inv)' }} />
         </div>
         <div style={{ fontWeight: 700, fontSize: 'var(--t-base)', color: 'var(--c-t1)' }}>Cadangan Data</div>

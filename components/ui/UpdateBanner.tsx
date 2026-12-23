@@ -35,8 +35,8 @@ export function UpdateBanner() {
         onClick={handleReload}
         className="btn btn-sm"
         style={{
-          background: 'var(--c-gold)',
-          color: 'var(--c-gold-text)',
+          background: 'var(--c-accent)',
+          color: 'var(--c-accent-text)',
           border: 'none',
           flexShrink: 0,
         }}

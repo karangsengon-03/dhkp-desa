@@ -4,7 +4,7 @@ Aplikasi web pengelolaan **Daftar Himpunan Ketetapan Pajak (DHKP)** untuk Desa K
 
 Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancang untuk perangkat desa termasuk pengguna lanjut usia — aksesibilitas dan kemudahan penggunaan adalah prioritas utama.
 
-**Versi saat ini:** `1.2.0` — lihat [Riwayat Perubahan](#riwayat-perubahan) untuk detail lengkap setiap rilis.
+**Versi saat ini:** `1.3.0` — lihat [Riwayat Perubahan](#riwayat-perubahan) untuk detail lengkap setiap rilis.
 
 > Dokumen ini adalah **satu-satunya sumber kebenaran** untuk proyek ini — mencakup panduan penggunaan, setup, struktur kode, dan riwayat perubahan lengkap sejak awal proyek. Tidak ada file `.md` lain di repository ini.
 
@@ -308,6 +308,15 @@ Proprietary — Pemerintah Desa Karang Sengon, Kecamatan Klabang, Kabupaten Bond
 ## Riwayat Perubahan
 
 Format mengikuti [Semantic Versioning](https://semver.org/lang/id/): `MAJOR.MINOR.PATCH`.
+
+### v1.3.0 — 2026-12-23
+
+Desain ulang "Peta Bidang".
+
+- **Tampilan:** palet hijau tua dan emas padi, header terang, navigasi bawah di ponsel, logo dan ikon aplikasi "Petak Lunas".
+- **Beranda:** 100 petak (1% per petak), jumlah dibayar dan tunggakan, capaian per petugas.
+- **Data:** di ponsel tampil sebagai kartu; tabel tetap dipakai di layar lebar.
+- **Peta blok:** pin berwarna menurut status lunas; data terhubung bisa ditandai lunas dari peta.
 
 ### v1.2.0 — 2026-12-23
 

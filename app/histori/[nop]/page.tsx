@@ -117,7 +117,7 @@ export default function HistoriDetailPage() {
         <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--c-t4)' }}>
           <AlertTriangle size={40} style={{ opacity: 0.3, marginBottom: 12 }} />
           <p>Dokumen histori tidak ditemukan untuk NOP ini.</p>
-          <button onClick={() => router.push(ROUTES.histori)} style={{ marginTop: 12, padding: '8px 20px', borderRadius: 8, background: 'var(--c-navy)', color: 'var(--c-inv)', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
+          <button onClick={() => router.push(ROUTES.histori)} style={{ marginTop: 12, padding: '8px 20px', borderRadius: 8, background: 'var(--c-brand)', color: 'var(--c-inv)', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
             Kembali
           </button>
         </div>
@@ -185,7 +185,7 @@ export default function HistoriDetailPage() {
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button onClick={() => setEditHeader(false)} style={{ flex: 1, height: 'var(--touch)', borderRadius: 8, background: 'var(--c-surface)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
-              <button onClick={handleSaveHeader} disabled={savingHdr} style={{ flex: 2, height: 'var(--touch)', borderRadius: 8, background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: savingHdr ? 0.6 : 1 }}>
+              <button onClick={handleSaveHeader} disabled={savingHdr} style={{ flex: 2, height: 'var(--touch)', borderRadius: 8, background: 'var(--c-brand)', border: 'none', color: 'var(--c-inv)', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: savingHdr ? 0.6 : 1 }}>
                 {savingHdr ? 'Menyimpan...' : 'Simpan Info'}
               </button>
             </div>
@@ -201,7 +201,7 @@ export default function HistoriDetailPage() {
           {!isLocked && !isGlobalLocked && (
             <button
               onClick={() => setShowAdd(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, height: 'var(--touch)', padding: '0 14px', borderRadius: 8, background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, height: 'var(--touch)', padding: '0 14px', borderRadius: 8, background: 'var(--c-brand)', border: 'none', color: 'var(--c-inv)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
             >
               <Plus size={14} /> Tambah Entri
             </button>
@@ -229,12 +229,12 @@ export default function HistoriDetailPage() {
                   <div style={{
                     position: 'absolute', left: 10, top: 16,
                     width: 20, height: 20, borderRadius: '50%',
-                    background: isAktif ? 'var(--c-navy)' : 'var(--c-surface)',
-                    border: `3px solid ${isAktif ? 'var(--c-navy)' : 'var(--c-border-md)'}`,
+                    background: isAktif ? 'var(--c-brand)' : 'var(--c-surface)',
+                    border: `3px solid ${isAktif ? 'var(--c-brand)' : 'var(--c-border-md)'}`,
                     zIndex: zIndex.raised,
                   }} />
 
-                  <div style={{ background: 'var(--c-surface)', border: `1px solid ${isAktif ? 'var(--c-navy)' : 'var(--c-border)'}`, borderRadius: 12, padding: '14px 16px' }}>
+                  <div style={{ background: 'var(--c-surface)', border: `1px solid ${isAktif ? 'var(--c-brand)' : 'var(--c-border)'}`, borderRadius: 12, padding: '14px 16px' }}>
                     {/* Header entri */}
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 8, gap: 8 }}>
                       <div>
@@ -280,7 +280,7 @@ export default function HistoriDetailPage() {
 
                     {/* Peralihan */}
                     <div style={{ padding: '8px 10px', background: 'var(--c-surface-2)', borderRadius: 8, fontSize: 13, marginTop: 6 }}>
-                      <span style={{ fontWeight: 700, color: 'var(--c-gold-ink)' }}>{e.peralihan.jenis}</span>
+                      <span style={{ fontWeight: 700, color: 'var(--c-accent-ink)' }}>{e.peralihan.jenis}</span>
                       {e.peralihan.dariNama && <span style={{ color: 'var(--c-t3)' }}> dari {e.peralihan.dariNama}</span>}
                       {e.peralihan.kepadaNama && <span style={{ color: 'var(--c-t3)' }}> kepada {e.peralihan.kepadaNama}</span>}
                       {e.peralihan.catatan && (

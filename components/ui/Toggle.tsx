@@ -34,7 +34,7 @@ export function Toggle({ checked, onChange, disabled = false, label, ariaLabel }
             width: 40,
             height: 24,
             borderRadius: 'var(--r-full)',
-            backgroundColor: checked ? 'var(--c-navy-mid)' : 'var(--c-toggle-off)',
+            backgroundColor: checked ? 'var(--c-brand-mid)' : 'var(--c-toggle-off)',
             transition: 'background-color 200ms ease',
             position: 'relative',
             flexShrink: 0,

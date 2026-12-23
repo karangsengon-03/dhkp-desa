@@ -5,11 +5,10 @@ import { Pencil, Trash2, FileX, Eye, EyeOff } from 'lucide-react';
 import { DHKPRecord, GlobalLock } from '@/types';
 import { Toggle } from '@/components/ui/Toggle';
 import { Checkbox } from '@/components/ui/Checkbox';
-import { formatRupiah, formatTanggal, todayISO } from '@/lib/format';
+import { formatRupiah, formatTanggal } from '@/lib/format';
 import { maskNOP, maskNomorInduk } from '@/lib/masking';
-import { updateRecord } from '@/lib/firestore';
-import { savedMessage } from '@/lib/write';
-import { useToast } from '@/components/ui/Toast';
+import { useToggleLunas } from '@/hooks/useToggleLunas';
+import { PageTotals } from './PageTotals';
 import { ColKey } from './ColumnToggle';
 import { zIndex } from '@/tokens';
 
@@ -33,7 +32,7 @@ function thStyle(right?: boolean): React.CSSProperties {
   return {
     position: 'relative',
     zIndex: 0,
-    background: 'var(--c-navy)',
+    background: 'var(--c-hero)',
     color: 'var(--c-inv)',
     fontSize: 'var(--t-xs)', fontWeight: 700,
     textTransform: 'uppercase', letterSpacing: '0.05em',
@@ -50,7 +49,7 @@ export function RecordTable({
   totalPajakPage, totalPajakAll, visible,
   selectionMode = false, selectedIds, onToggleSelect,
 }: RecordTableProps) {
-  const { showToast } = useToast();
+  const toggleLunas = useToggleLunas(tahun);
   const noColRef = useRef<HTMLTableCellElement>(null);
   const [noColWidth, setNoColWidth] = useState(52); // fallback 52px
 
@@ -88,29 +87,12 @@ export function RecordTable({
     });
   }
 
-  async function handleToggleLunas(record: DHKPRecord, checked: boolean) {
-    if (isLocked) return;
-    if (!checked && !window.confirm(`Tandai ${record.namaWajibPajak} BELUM lunas? Tanggal bayar akan dihapus.`)) return;
-    try {
-      const status = await updateRecord(tahun, record, {
-        statusLunas: checked,
-        tanggalBayar: checked ? todayISO() : '',
-      });
-      showToast(
-        savedMessage(status, `${record.namaWajibPajak} ditandai ${checked ? 'lunas' : 'belum lunas'}`),
-        'success',
-      );
-    } catch {
-      showToast('Gagal memperbarui status', 'danger');
-    }
-  }
-
   const show = (col: ColKey) => visible.has(col);
 
   if (records.length === 0) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '64px 16px', gap: 16 }}>
-        <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--c-navy-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--c-navy-icon)' }}>
+        <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--c-brand-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--c-brand-icon)' }}>
           <FileX size={28} />
         </div>
         <div style={{ textAlign: 'center' }}>
@@ -221,7 +203,7 @@ export function RecordTable({
                 {/* Pajak */}
                 {show('pajakTerhutang') && (
                   <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, textAlign: 'right', whiteSpace: 'nowrap', minWidth: 140 }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--c-navy-mid)' }}>{formatRupiah(record.pajakTerhutang)}</span>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--c-brand-mid)' }}>{formatRupiah(record.pajakTerhutang)}</span>
                   </td>
                 )}
 
@@ -237,7 +219,7 @@ export function RecordTable({
                 {/* Toggle Lunas */}
                 {show('statusLunas') && (
                   <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, textAlign: 'center', minWidth: 72 }}>
-                    <Toggle checked={record.statusLunas} onChange={v => handleToggleLunas(record, v)} disabled={isLocked} ariaLabel={`Status lunas ${record.namaWajibPajak}`} />
+                    <Toggle checked={record.statusLunas} onChange={v => toggleLunas(record, v)} disabled={isLocked} ariaLabel={`Status lunas ${record.namaWajibPajak}`} />
                   </td>
                 )}
 
@@ -276,7 +258,7 @@ export function RecordTable({
                       onClick={() => onEdit(record)}
                       disabled={isLocked}
                       aria-label={`Edit data ${record.namaWajibPajak}`}
-                      style={{ width: 'var(--touch)', height: 'var(--touch)', borderRadius: 6, border: 'none', cursor: isLocked ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--c-navy-soft)', color: 'var(--c-navy-icon)', opacity: isLocked ? 0.35 : 1 }}
+                      style={{ width: 'var(--touch)', height: 'var(--touch)', borderRadius: 6, border: 'none', cursor: isLocked ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--c-brand-soft)', color: 'var(--c-brand-icon)', opacity: isLocked ? 0.35 : 1 }}
                     >
                       <Pencil size={16} />
                     </button>
@@ -297,34 +279,7 @@ export function RecordTable({
       </table>
     </div>
 
-    {/* Total rows di luar table-wrapper — selalu terlihat, tidak bisa di-scroll */}
-    <div style={{ borderTop: '2px solid var(--c-border-md)' }}>
-      {/* Baris 1 — Total halaman ini */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '10px 16px', background: 'var(--c-navy-soft)',
-      }}>
-        <span style={{ fontSize: 'var(--t-xs)', fontWeight: 600, color: 'var(--c-t2)' }}>
-          Total Halaman Ini
-        </span>
-        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--c-navy-icon)', whiteSpace: 'nowrap' }}>
-          {formatRupiah(totalPajakPage)}
-        </span>
-      </div>
-      {/* Baris 2 — Total s.d. halaman ini */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '10px 16px', background: 'var(--c-navy)',
-        borderTop: '1px solid rgba(255,255,255,0.08)',
-      }}>
-        <span style={{ fontSize: 'var(--t-xs)', fontWeight: 700, color: 'var(--c-inv)' }}>
-          Total s.d. Halaman Ini
-        </span>
-        <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--c-gold)', whiteSpace: 'nowrap' }}>
-          {formatRupiah(totalPajakAll)}
-        </span>
-      </div>
-    </div>
+    <PageTotals page={totalPajakPage} running={totalPajakAll} />
   </> 
   );
 }

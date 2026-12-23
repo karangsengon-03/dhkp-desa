@@ -97,7 +97,7 @@ export default function HistoriPage() {
           {!isGlobalLocked && (
             <button
               onClick={() => setShowAdd(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: 8, height: 'var(--touch)', padding: '0 20px', borderRadius: 'var(--r-sm)', background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 8, height: 'var(--touch)', padding: '0 20px', borderRadius: 'var(--r-sm)', background: 'var(--c-brand)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
             >
               <Plus size={16} /> Tambah Histori
             </button>
@@ -140,8 +140,8 @@ export default function HistoriPage() {
                   style={{ display: 'block', width: '100%', padding: '14px 16px', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}
                 >
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                    <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--c-gold-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Scroll size={18} color="var(--c-gold-dark)" />
+                    <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--c-accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Scroll size={18} color="var(--c-accent-dark)" />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 12, color: 'var(--c-t4)', fontFamily: 'var(--font-mono)', marginBottom: 2 }}>{h.nop}</div>
@@ -178,7 +178,7 @@ export default function HistoriPage() {
           <div style={{ padding: '4px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
 
             {/* Info */}
-            <div style={{ padding: '10px 12px', background: 'var(--c-navy-soft)', borderRadius: 8, fontSize: 13, color: 'var(--c-navy-icon)' }}>
+            <div style={{ padding: '10px 12px', background: 'var(--c-brand-soft)', borderRadius: 8, fontSize: 13, color: 'var(--c-brand-icon)' }}>
               Isi data identitas bidang tanah di bawah. Setelah disimpan, Anda akan langsung diarahkan ke halaman histori untuk mengisi riwayat kepemilikan lengkap (nama pemilik, peralihan, luas, keterangan, dll.).
             </div>
 
@@ -211,7 +211,7 @@ export default function HistoriPage() {
 
             <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
               <button onClick={() => { setShowAdd(false); setForm(EMPTY_FORM); }} style={{ flex: 1, height: 'var(--touch)', borderRadius: 'var(--r-sm)', background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
-              <button onClick={handleAdd} disabled={saving || !form.nop.trim()} style={{ flex: 2, height: 'var(--touch)', borderRadius: 'var(--r-sm)', background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving || !form.nop.trim() ? 0.6 : 1 }}>
+              <button onClick={handleAdd} disabled={saving || !form.nop.trim()} style={{ flex: 2, height: 'var(--touch)', borderRadius: 'var(--r-sm)', background: 'var(--c-brand)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving || !form.nop.trim() ? 0.6 : 1 }}>
                 {saving ? 'Menyimpan...' : 'Buat & Buka Histori'}
               </button>
             </div>

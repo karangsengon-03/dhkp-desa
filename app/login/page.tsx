@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
+import { Logo } from '@/components/ui/Logo';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { loginWithEmail, getLegacyCredentials, removeLegacyCredentials, offerPasswordSave } from '@/lib/auth';
@@ -69,27 +69,20 @@ export default function LoginPage() {
     <div style={{
       minHeight: '100dvh',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: 'var(--c-navy)',
+      background: 'var(--c-hero)',
       padding: '24px 16px',
     }}>
       <div style={{ width: '100%', maxWidth: 360 }}>
 
         {/* Logo & Brand */}
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <Image
-            src="/icons/icon-128.png"
-            alt="DHKP"
-            width={72} height={72}
-            priority
-            style={{
-              borderRadius: 16, margin: '0 auto 16px', display: 'block',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
-            }}
-          />
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+            <Logo size={76} ring />
+          </div>
           <h1 style={{ fontSize: 28, fontWeight: 800, color: 'var(--c-inv)', letterSpacing: '-0.5px', marginBottom: 4 }}>
             DHKP
           </h1>
-          <p style={{ fontSize: 15, fontWeight: 500, color: 'var(--c-gold)' }}>
+          <p style={{ fontSize: 15, fontWeight: 500, color: 'var(--c-accent)' }}>
             Desa Karang Sengon
           </p>
         </div>
@@ -182,7 +175,7 @@ export default function LoginPage() {
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 gap: 8, width: '100%', height: 52,
-                background: submitting ? 'var(--c-navy-mid)' : 'var(--c-navy)',
+                background: submitting ? 'var(--c-brand-mid)' : 'var(--c-brand)',
                 color: 'var(--c-inv)', border: 'none',
                 borderRadius: 8, fontSize: 16,
                 fontWeight: 700, fontFamily: 'inherit',
@@ -226,8 +219,8 @@ export default function LoginPage() {
           }
           .login-input:focus, .login-input:focus-visible {
             outline: 2px solid transparent; outline-offset: 2px;
-            border-color: var(--c-navy); background: var(--c-surface);
-            box-shadow: 0 0 0 3px var(--c-navy-soft);
+            border-color: var(--c-brand-icon); background: var(--c-surface);
+            box-shadow: 0 0 0 3px var(--c-brand-soft);
           }
         `}</style>
       </div>

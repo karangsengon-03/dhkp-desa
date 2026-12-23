@@ -97,7 +97,7 @@ export function SeksiExport() {
       {/* Export Data DHKP */}
       <SectionCard
         icon={<FileSpreadsheet size={20} style={{ color: 'var(--c-inv)' }} />}
-        iconBg="var(--c-navy)"
+        iconBg="var(--c-brand)"
         title="Export Data DHKP"
         sub="Unduh semua data wajib pajak ke file Excel (.xlsx)"
       >
@@ -126,7 +126,7 @@ export function SeksiExport() {
       {/* Export Riwayat */}
       <SectionCard
         icon={<History size={20} style={{ color: 'var(--c-inv)' }} />}
-        iconBg="var(--c-gold)"
+        iconBg="var(--c-accent)"
         title="Export Riwayat Perubahan"
         sub="Unduh seluruh log perubahan data ke file Excel (.xlsx)"
       >

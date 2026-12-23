@@ -22,13 +22,13 @@ export default function NotFound() {
           width: 72,
           height: 72,
           borderRadius: 'var(--r-xl)',
-          background: 'var(--c-navy-soft)',
+          background: 'var(--c-brand-soft)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <FileQuestion size={36} style={{ color: 'var(--c-navy)' }} />
+        <FileQuestion size={36} style={{ color: 'var(--c-brand-icon)' }} />
       </div>
 
       <div>
@@ -36,7 +36,7 @@ export default function NotFound() {
           style={{
             fontSize: '3rem',
             fontWeight: 800,
-            color: 'var(--c-navy)',
+            color: 'var(--c-brand-icon)',
             lineHeight: 1,
             marginBottom: 'var(--s2)',
           }}

@@ -93,9 +93,9 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: ColumnToggleProps
         style={{
           display: 'flex', alignItems: 'center', gap: 6,
           height: 'var(--touch)', padding: '0 14px',
-          background: open ? 'var(--c-navy)' : 'var(--c-surface)',
+          background: open ? 'var(--c-brand)' : 'var(--c-surface)',
           color: open ? 'var(--c-inv)' : 'var(--c-t2)',
-          border: `1.5px solid ${open ? 'var(--c-navy-icon)' : 'var(--c-border-md)'}`,
+          border: `1.5px solid ${open ? 'var(--c-brand-icon)' : 'var(--c-border-md)'}`,
           borderRadius: 8, fontSize: 14, fontWeight: 600,
           cursor: 'pointer', whiteSpace: 'nowrap',
           transition: 'all 150ms ease',
@@ -105,7 +105,7 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: ColumnToggleProps
         Kolom
         {hiddenCount > 0 && (
           <span style={{
-            background: 'var(--c-gold)', color: 'var(--c-navy)',
+            background: 'var(--c-accent)', color: 'var(--c-accent-text)',
             fontSize: 11, fontWeight: 800,
             padding: '1px 6px', borderRadius: 99, marginLeft: 2,
           }}>
@@ -140,7 +140,7 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: ColumnToggleProps
             <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--c-t1)' }}>Pilih Kolom</span>
             <button
               onClick={onShowAll}
-              style={{ fontSize: 12, fontWeight: 600, color: 'var(--c-navy-icon)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+              style={{ fontSize: 12, fontWeight: 600, color: 'var(--c-brand-icon)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
             >
               Tampilkan Semua
             </button>
@@ -159,7 +159,7 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: ColumnToggleProps
                   style={{
                     display: 'flex', alignItems: 'center', gap: 10,
                     width: '100%', padding: '9px 14px',
-                    background: on ? 'var(--c-navy-soft)' : 'transparent',
+                    background: on ? 'var(--c-brand-soft)' : 'transparent',
                     border: 'none', borderBottom: '1px solid var(--c-border)',
                     cursor: 'pointer', textAlign: 'left',
                     transition: 'background 100ms',
@@ -167,8 +167,8 @@ export function ColumnToggle({ visible, onToggle, onShowAll }: ColumnToggleProps
                 >
                   <div style={{
                     width: 18, height: 18, borderRadius: 4, flexShrink: 0,
-                    border: `2px solid ${on ? 'var(--c-navy-icon)' : 'var(--c-border-md)'}`,
-                    background: on ? 'var(--c-navy-icon)' : 'transparent',
+                    border: `2px solid ${on ? 'var(--c-brand-icon)' : 'var(--c-border-md)'}`,
+                    background: on ? 'var(--c-brand-icon)' : 'transparent',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     transition: 'all 100ms',
                   }}>

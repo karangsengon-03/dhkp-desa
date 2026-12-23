@@ -6,294 +6,140 @@ import { LoadError } from '@/components/ui/LoadError';
 import { tahunList } from '@/lib/years';
 import { ROUTES } from '@/lib/routes';
 import { AppShell } from '@/components/layout/AppShell';
+import { LockBanner } from '@/components/dhkp/LockBanner';
 import { useDHKP } from '@/hooks/useDHKP';
 import { useGlobalLock } from '@/hooks/useGlobalLock';
-import {
-  Users, CheckCircle, XCircle, TrendingUp,
-  Lock, Unlock, Banknote, LayoutGrid, Building2,
-} from 'lucide-react';
 import { formatRupiah } from '@/lib/format';
+import { ringkasan, Capaian } from '@/lib/stats';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const TAHUN_LIST = tahunList();
+const PETUGAS_AWAL = 5;
 
 export default function DashboardPage() {
   const [tahun, setTahun] = useState(CURRENT_YEAR);
   const { records, loading, error, retry } = useDHKP(tahun);
   const lock = useGlobalLock();
-
-  const total        = records.length;
-  const lunas        = records.filter(r => r.statusLunas).length;
-  const belumLunas   = total - lunas;
-  const persen       = total > 0 ? Math.round((lunas / total) * 100) : 0;
-  const totalPajak   = records.reduce((s, r) => s + r.pajakTerhutang, 0);
-  const totalDibayar = records.filter(r => r.statusLunas).reduce((s, r) => s + r.pajakTerhutang, 0);
-  const tunggakan    = totalPajak - totalDibayar;
-  const luasTanah    = records.reduce((s, r) => s + (r.luasTanah || 0), 0);
-  const luasBgn      = records.reduce((s, r) => s + (r.luasBangunan || 0), 0);
-
-  const progressColor = persen >= 80
-    ? 'var(--c-ok)'
-    : persen >= 50
-    ? 'var(--c-warn)'
-    : 'var(--c-err)';
-
-  const progressBg = persen >= 80
-    ? 'var(--c-ok-soft)'
-    : persen >= 50
-    ? 'var(--c-warn-soft)'
-    : 'var(--c-err-soft)';
+  const r = ringkasan(records);
 
   return (
     <AppShell>
-      {/* Lock banner — di luar flex-col karena kondisional */}
-      {lock.isLocked && (
-        <div
-          className="flex items-center gap-2 px-4 py-2.5 rounded-lg mb-5 font-medium border"
-          style={{
-            background: 'var(--c-err-soft)',
-            color: 'var(--c-err)',
-            borderColor: 'var(--c-err)',
-            fontSize: 'var(--t-sm)',
-          }}
-        >
-          <Lock size={15} />
-          Data dikunci oleh: <strong>{lock.lockedBy}</strong>
+      <LockBanner lock={lock} />
+
+      <div className="flex items-end justify-between gap-3" style={{ marginBottom: 14 }}>
+        <div>
+          <p style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)', fontWeight: 600 }}>Desa Karang Sengon</p>
+          <h1 style={{ color: 'var(--c-t1)', fontSize: 'var(--t-xl)', fontWeight: 800 }}>Pelunasan {tahun}</h1>
         </div>
-      )}
+        <select
+          aria-label="Tahun"
+          className="select-field"
+          value={tahun}
+          onChange={e => setTahun(Number(e.target.value))}
+        >
+          {TAHUN_LIST.map(y => <option key={y} value={y}>{y}</option>)}
+        </select>
+      </div>
 
       {error ? (
         <LoadError error={error} onRetry={retry} />
       ) : loading ? (
-        <>
-          {/* Skeleton stat cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5 mb-6">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="stat-card">
-                <div className="w-9 h-9 rounded-lg skeleton mb-3" />
-                <div className="w-12 h-6 rounded skeleton mb-1" />
-                <div className="w-20 h-3 rounded skeleton" />
-              </div>
-            ))}
-          </div>
-          {/* Skeleton finance cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="card p-5 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg skeleton flex-shrink-0" />
-                <div className="flex-1">
-                  <div className="w-28 h-3 rounded skeleton mb-2" />
-                  <div className="w-20 h-5 rounded skeleton" />
-                </div>
-              </div>
-            ))}
-          </div>
-          {/* Skeleton progress */}
-          <div className="card p-5 mb-3">
-            <div className="flex justify-between mb-3">
-              <div className="w-40 h-4 rounded skeleton" />
-              <div className="w-10 h-4 rounded skeleton" />
-            </div>
-            <div className="w-full h-2.5 rounded-full skeleton" />
-          </div>
-          {/* Skeleton lock status */}
-          <div className="card p-5">
-            <div className="flex items-center gap-3">
-              <div className="w-5 h-5 rounded skeleton flex-shrink-0" />
-              <div className="flex-1">
-                <div className="w-32 h-4 rounded skeleton mb-1" />
-                <div className="w-48 h-3 rounded skeleton" />
-              </div>
-              <div className="w-16 h-5 rounded skeleton" />
-            </div>
-          </div>
-        </>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {[210, 92, 180].map(h => <div key={h} className="skeleton" style={{ height: h, borderRadius: 'var(--r-xl)' }} />)}
+        </div>
       ) : (
-        /* Semua section dalam satu flex-col gap-20 — header ikut di dalam agar jaraknya identik */
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-
-          {/* Page header — bagian dari flex-col, gap ke stat cards = 20px sama seperti antar card */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="font-bold" style={{ color: 'var(--c-t1)', fontSize: 'var(--t-xl)' }}>
-                Beranda
-              </h1>
-              <p className="mt-0.5" style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}>
-                Ringkasan data DHKP Desa Karang Sengon
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="font-medium" style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}>
-                Tahun:
-              </span>
-              <select
-                className="input-field"
-                style={{ width: 100 }}
-                value={tahun}
-                onChange={e => setTahun(Number(e.target.value))}
-              >
-                {TAHUN_LIST.map(y => <option key={y} value={y}>{y}</option>)}
-              </select>
-            </div>
-          </div>
-
+        <div className="grid grid-cols-1 lg:grid-cols-2" style={{ gap: 12, alignItems: 'start' }}>
           {records.length === 0 && (
-            <div className="card p-5" style={{ fontSize: 'var(--t-sm)', color: 'var(--c-t2)' }}>
+            <div className="card lg:col-span-2" style={{ padding: 16, fontSize: 'var(--t-sm)' }}>
               Belum ada data tahun {tahun}.{' '}
-              <Link href={ROUTES.data} style={{ color: 'var(--c-navy-icon)', fontWeight: 700, textDecoration: 'underline' }}>
+              <Link href={ROUTES.data} style={{ color: 'var(--c-brand-icon)', fontWeight: 700, textDecoration: 'underline' }}>
                 Buka Data DHKP
               </Link>{' '}
               untuk menyalin dari tahun sebelumnya atau menambah data.
             </div>
           )}
 
-          {/* 6 stat cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" style={{ gap: 20 }}>
-            <StatCard icon={<Users size={22} />}
-              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
-              label="Total Objek" value={total} />
-            <StatCard icon={<CheckCircle size={22} />}
-              iconBg="var(--c-ok-soft)" iconColor="var(--c-ok)"
-              label="Sudah Lunas" value={lunas} sub={`${persen}%`} subColor="var(--c-ok)" />
-            <StatCard icon={<XCircle size={22} />}
-              iconBg="var(--c-err-soft)" iconColor="var(--c-err)"
-              label="Belum Lunas" value={belumLunas} />
-            <StatCard icon={<TrendingUp size={22} />}
-              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
-              label="Persentase" value={`${persen}%`} />
-            <StatCard icon={<LayoutGrid size={22} />}
-              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
-              label="Luas Tanah" value={luasTanah.toLocaleString('id-ID')} sub="m²" />
-            <StatCard icon={<Building2 size={22} />}
-              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
-              label="Luas Bangunan" value={luasBgn.toLocaleString('id-ID')} sub="m²" />
-          </div>
-
-          {/* Finance cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3" style={{ gap: 20 }}>
-            <FinCard icon={<Banknote size={20} />}
-              iconBg="var(--c-navy-soft)" iconColor="var(--c-navy-icon)"
-              label="Total Pajak Terhutang" value={formatRupiah(totalPajak)} valueColor="var(--c-navy-icon)" />
-            <FinCard icon={<CheckCircle size={20} />}
-              iconBg="var(--c-ok-soft)" iconColor="var(--c-ok)"
-              label="Total Sudah Dibayar" value={formatRupiah(totalDibayar)} valueColor="var(--c-ok)" />
-            <FinCard icon={<XCircle size={20} />}
-              iconBg="var(--c-err-soft)" iconColor="var(--c-err)"
-              label="Total Tunggakan" value={formatRupiah(tunggakan)} valueColor="var(--c-err)" />
-          </div>
-
-          {/* Progress bar */}
-          <div className="card p-5">
-            <div className="flex items-center justify-between mb-2">
-              <span
-                className="font-semibold"
-                style={{ color: 'var(--c-t1)', fontSize: 'var(--t-sm)' }}
-              >
-                Progres Pembayaran {tahun}
-              </span>
-              <span
-                className="font-bold px-2 py-0.5 rounded-full"
-                style={{
-                  background: progressBg,
-                  color: progressColor,
-                  fontSize: 'var(--t-xs)',
-                }}
-              >
-                {persen}%
-              </span>
-            </div>
-            <div
-              className="w-full h-2.5 rounded-full overflow-hidden"
-              style={{ background: 'var(--c-border)' }}
-            >
-              <div
-                className="h-2.5 rounded-full transition-all duration-700"
-                style={{ width: `${persen}%`, background: progressColor }}
-              />
-            </div>
-            <div
-              className="flex justify-between mt-1.5"
-              style={{ color: 'var(--c-t3)', fontSize: 'var(--t-xs)' }}
-            >
-              <span>{lunas} lunas</span>
-              <span>{belumLunas} belum lunas</span>
-            </div>
-          </div>
-
-          {/* Status kunci */}
-          <div className="card p-5">
-            <div className="flex items-center gap-3">
-              {lock.isLocked
-                ? <Lock size={16} style={{ color: 'var(--c-err)', flexShrink: 0 }} />
-                : <Unlock size={16} style={{ color: 'var(--c-ok)', flexShrink: 0 }} />
-              }
-              <div className="flex-1 min-w-0">
-                <p
-                  className="font-semibold"
-                  style={{ color: 'var(--c-t1)', fontSize: 'var(--t-sm)' }}
-                >
-                  Status Kunci Data
-                </p>
-                <p
-                  className="mt-0.5"
-                  style={{ color: 'var(--c-t3)', fontSize: 'var(--t-xs)' }}
-                >
-                  {lock.isLocked ? `Dikunci oleh ${lock.lockedBy}` : 'Data terbuka untuk diedit'}
-                </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {/* Petak pelunasan */}
+            <section className="hero" aria-label="Kemajuan pelunasan">
+              <div className="flex items-end justify-between gap-3" style={{ marginBottom: 14 }}>
+                <div style={{ fontSize: 56, fontWeight: 800, lineHeight: 1 }}>{r.persen}%</div>
+                <div style={{ textAlign: 'right', fontSize: 'var(--t-sm)', color: 'var(--c-hero-mute)' }}>
+                  <div>{r.lunas.toLocaleString('id-ID')} lunas</div>
+                  <div>{r.belum.toLocaleString('id-ID')} belum</div>
+                </div>
               </div>
-              <span
-                className="badge"
-                style={{
-                  background: lock.isLocked ? 'var(--c-err-soft)' : 'var(--c-ok-soft)',
-                  color:      lock.isLocked ? 'var(--c-err)'       : 'var(--c-ok)',
-                }}
-              >
-                {lock.isLocked ? 'Terkunci' : 'Terbuka'}
-              </span>
+              <div className="parcels" role="img" aria-label={`${r.persen} persen objek pajak sudah lunas`}>
+                {Array.from({ length: 100 }, (_, i) => <i key={i} className={i < r.persen ? 'on' : undefined} />)}
+              </div>
+              <p style={{ fontSize: 'var(--t-xs)', color: 'var(--c-hero-mute)', marginTop: 10 }}>
+                Tiap petak = 1% dari {r.total.toLocaleString('id-ID')} objek pajak
+              </p>
+            </section>
+
+            <div className="grid grid-cols-2" style={{ gap: 12 }}>
+              <Uang label="Sudah dibayar" nilai={r.dibayar} warna="var(--c-ok)" />
+              <Uang label="Tunggakan" nilai={r.tunggakan} warna="var(--c-err)" />
             </div>
+            <Uang label="Total pajak terhutang" nilai={r.totalPajak} warna="var(--c-t1)" />
           </div>
 
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {r.perPetugas.length > 0 && <PerPetugas daftar={r.perPetugas} />}
+            <div className="grid grid-cols-3" style={{ gap: 12 }}>
+              <Angka label="Objek pajak" nilai={r.total} />
+              <Angka label="Luas tanah" nilai={r.luasTanah} satuan="m²" />
+              <Angka label="Luas bangunan" nilai={r.luasBangunan} satuan="m²" />
+            </div>
+          </div>
         </div>
       )}
     </AppShell>
   );
 }
 
-function StatCard({ icon, iconBg, iconColor, label, value, sub, subColor }: {
-  icon: React.ReactNode; iconBg: string; iconColor: string;
-  label: string; value: string | number; sub?: string; subColor?: string;
-}) {
+function Uang({ label, nilai, warna }: { label: string; nilai: number; warna: string }) {
   return (
-    <div className="stat-card">
-      <div className="stat-icon" style={{ background: iconBg, color: iconColor }}>{icon}</div>
-      <div className="stat-value">{value}</div>
-      {sub && (
-        <div style={{ fontSize: 'var(--t-sm)', fontWeight: 600, color: subColor || 'var(--c-t3)', marginBottom: 2 }}>
-          {sub}
-        </div>
-      )}
-      <div className="stat-label">{label}</div>
+    <div className="card" style={{ padding: 16, minWidth: 0 }}>
+      <div style={{ fontSize: 'var(--t-xs)', fontWeight: 700, color: 'var(--c-t3)' }}>{label}</div>
+      <div style={{ fontSize: 'clamp(16px, 4.8vw, 22px)', fontWeight: 800, color: warna, overflowWrap: 'anywhere' }}>
+        {formatRupiah(nilai)}
+      </div>
     </div>
   );
 }
 
-function FinCard({ icon, iconBg, iconColor, label, value, valueColor }: {
-  icon: React.ReactNode; iconBg: string; iconColor: string;
-  label: string; value: string; valueColor: string;
-}) {
+function Angka({ label, nilai, satuan }: { label: string; nilai: number; satuan?: string }) {
   return (
-    <div className="card p-5 flex items-center gap-3">
-      <div style={{
-        width: 44, height: 44, borderRadius: 'var(--r-sm)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: iconBg, color: iconColor, flexShrink: 0,
-      }}>
-        {icon}
+    <div className="card" style={{ padding: 12, minWidth: 0 }}>
+      <div style={{ fontSize: 'clamp(15px, 4.4vw, 20px)', fontWeight: 800, color: 'var(--c-t1)', overflowWrap: 'anywhere' }}>
+        {nilai.toLocaleString('id-ID')}{satuan ? ` ${satuan}` : ''}
       </div>
-      <div className="min-w-0">
-        <div style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)', marginBottom: 2 }}>{label}</div>
-        <div style={{ color: valueColor, fontSize: 'var(--t-base)', fontWeight: 700 }}>{value}</div>
-      </div>
+      <div style={{ fontSize: 'var(--t-xs)', fontWeight: 600, color: 'var(--c-t3)' }}>{label}</div>
     </div>
+  );
+}
+
+function PerPetugas({ daftar }: { daftar: Capaian[] }) {
+  const [semua, setSemua] = useState(false);
+  const tampil = semua ? daftar : daftar.slice(0, PETUGAS_AWAL);
+  return (
+    <section className="card" style={{ padding: 16 }}>
+      <h2 style={{ fontSize: 'var(--t-base)', fontWeight: 800, color: 'var(--c-t1)' }}>Capaian per petugas</h2>
+      {tampil.map(p => (
+        <div key={p.nama} style={{ marginTop: 14 }}>
+          <div className="flex justify-between gap-3" style={{ fontSize: 'var(--t-sm)', fontWeight: 700, marginBottom: 6 }}>
+            <span style={{ color: 'var(--c-t1)', minWidth: 0, overflowWrap: 'anywhere' }}>{p.nama}</span>
+            <span style={{ color: 'var(--c-t3)', whiteSpace: 'nowrap' }}>{p.lunas} / {p.total}</span>
+          </div>
+          <div className="meter"><i style={{ width: `${(p.lunas / p.total) * 100}%` }} /></div>
+        </div>
+      ))}
+      {daftar.length > PETUGAS_AWAL && (
+        <button type="button" className="chip" style={{ marginTop: 14 }} onClick={() => setSemua(v => !v)}>
+          {semua ? 'Ringkas' : `Tampilkan semua (${daftar.length})`}
+        </button>
+      )}
+    </section>
   );
 }

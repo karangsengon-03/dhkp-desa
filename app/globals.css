@@ -2,58 +2,63 @@
 
 /* ═══════════════════════════════════════════════════════
    DESIGN TOKENS — satu-satunya sumber kebenaran warna
-   Filosofi: Navy + Gold. Semantic hanya untuk status.
+   "Peta Bidang": hijau tua + emas padi. Belum lunas = merah tanah.
    Tidak ada warna random di komponen manapun.
 ═══════════════════════════════════════════════════════ */
 
 :root {
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
-  /* ── Brand — Navy & Gold ── */
-  --c-navy:        #1E3A5F;
-  --c-navy-dark:   #152A45;
-  --c-navy-mid:    #2D5080;
-  --c-navy-soft:   #EBF1F8;   /* bg ringan untuk icon, hover */
-  --c-navy-icon:   #1E3A5F;   /* warna ikon navy — di dark mode jadi biru terang */
-  --c-toggle-off:  #C5CBD6;   /* toggle track saat OFF — abu netral */
+  /* ── Brand — Hijau & Emas ── */
+  --c-brand:        #103A2E;
+  --c-brand-dark:   #0A2A21;
+  --c-brand-mid:    #1B7A48;   /* angka rupiah di tabel */
+  --c-brand-soft:   #E1F0E7;   /* bg ringan untuk icon, hover */
+  --c-brand-icon:   #103A2E;   /* teks/ikon hijau — terang di mode gelap */
+  --c-toggle-off:   #C3CFC8;
 
-  --c-gold:        #C9A227;
-  --c-gold-dark:   #A68420;
-  --c-gold-soft:   #FBF4E0;   /* bg ringan untuk badge gold */
-  --c-gold-text:   #1A1000;   /* teks kontras tinggi di atas bg gold */
-  --c-gold-ink:    #6E5410;   /* teks emas di atas bg terang */
+  --c-accent:       #F2BE45;
+  --c-accent-dark:  #D9A52F;
+  --c-accent-soft:  #FDF3DA;
+  --c-accent-text:  #1A1000;   /* teks di atas bg emas */
+  --c-accent-ink:   #6E5410;   /* teks emas di atas bg terang */
+
+  /* Bidang hijau pekat: kartu utama, navigasi bawah, sidebar, kepala tabel */
+  --c-hero:         #103A2E;
+  --c-hero-mute:    #B9D3C8;
+  --c-hero-cell:    rgba(255,255,255,0.14);
 
   /* ── Semantic — hanya untuk status ── */
-  --c-ok:          #1B6B2F;   /* lunas, sukses */
-  --c-ok-soft:     #E6F4EA;
-  --c-err:         #B71C1C;   /* belum lunas, bahaya */
-  --c-err-soft:    #FDECEA;
-  --c-warn:        #7A4000;   /* peringatan */
+  --c-ok:          #17693F;   /* lunas, sukses */
+  --c-ok-soft:     #DDF1E4;
+  --c-err:         #A23F1A;   /* belum lunas, bahaya */
+  --c-err-soft:    #F8E6DE;
+  --c-warn:        #7A4000;
   --c-warn-soft:   #FFF3E0;
   /* Latar pekat untuk teks putih — sama di kedua mode */
-  --c-ok-solid:    #1B6B2F;
-  --c-err-solid:   #B71C1C;
+  --c-ok-solid:    #17693F;
+  --c-err-solid:   #A23F1A;
   --c-warn-solid:  #8A4B00;
 
   /* ── Surface & Border ── */
-  --c-bg:          #F3F4F6;   /* background halaman */
-  --c-surface:     #FFFFFF;   /* card, panel */
-  --c-surface-2:   #F9FAFB;   /* zebra row, subtle bg */
-  --c-border:      #E5E7EB;   /* border normal */
-  --c-border-md:   #D1D5DB;   /* border lebih tegas */
+  --c-bg:          #EEF2ED;
+  --c-surface:     #FFFFFF;
+  --c-surface-2:   #F6F8F5;
+  --c-border:      #DFE6E1;
+  --c-border-md:   #C7D2CB;
 
   /* ── Text ── */
-  --c-t1:          #111827;   /* heading utama */
-  --c-t2:          #374151;   /* body text */
-  --c-t3:          #4B5563;   /* label, caption */
-  --c-t4:          #636B78;   /* placeholder, disabled */
+  --c-t1:          #10231C;
+  --c-t2:          #2E4038;
+  --c-t3:          #47574F;
+  --c-t4:          #5B6B64;
   --c-inv:         #FFFFFF;   /* teks di atas bg gelap */
 
   /* ── Shadow ── */
-  --sh-xs: 0 1px 2px rgba(0,0,0,0.05);
-  --sh-sm: 0 1px 4px rgba(0,0,0,0.08);
-  --sh-md: 0 4px 12px rgba(0,0,0,0.10);
-  --sh-lg: 0 8px 24px rgba(0,0,0,0.12);
+  --sh-xs: 0 1px 2px rgba(16,35,28,0.05);
+  --sh-sm: 0 1px 4px rgba(16,35,28,0.08);
+  --sh-md: 0 4px 12px rgba(16,35,28,0.12);
+  --sh-lg: 0 8px 24px rgba(16,35,28,0.16);
 
   /* ── Spacing (kelipatan 4px) ── */
   --s1:  4px;  --s2:  8px;  --s3: 12px;
@@ -68,55 +73,54 @@
   --t-xl:   24px;
 
   /* ── Radius ── */
-  --r-xs:   4px;
-  --r-sm:   6px;
-  --r-md:   8px;
-  --r-lg:   12px;
-  --r-xl:   16px;
+  --r-xs:   6px;
+  --r-sm:  12px;
+  --r-md:  16px;
+  --r-lg:  20px;
+  --r-xl:  24px;
   --r-full: 9999px;
 
   /* ── Touch target ── */
   --touch: 48px;
 
   /* ── Layout ── */
-  --header-h:    60px;
+  --header-h:    64px;
+  --bottomnav-h: 68px;
   --sidebar-w:   272px;
   --pad-page:    16px;
 }
 
-/* Dark mode — nav navy TETAP gelap, content area lebih terang untuk keterbacaan */
+/* Mode gelap — bidang hijau tetap, permukaan gelap kehijauan */
 [data-theme="dark"] {
-  /* Navy untuk NAV/HEADER tetap gelap — tidak berubah */
-  --c-navy:        #1E3A5F;
-  --c-navy-dark:   #152A45;
-  --c-navy-soft:   #243B55;   /* bg icon/hover di dark: lebih terang dari card, kontras cukup */
-  --c-navy-icon:   #7EB3F0;   /* PENTING: biru terang — ikon navy kelihatan di atas bg gelap */
-  --c-toggle-off:  #4A5568;   /* toggle track OFF di dark — abu cukup terang agar thumb kelihatan */
-  /* --c-navy-mid override di dark mode: biru terang (#5B8FD4) agar kontras di atas bg gelap */
-  --c-navy-mid:    #5B8FD4;
+  --c-brand:        #1F7A53;
+  --c-brand-dark:   #196543;
+  --c-brand-mid:    #6FCB97;
+  --c-brand-soft:   #1E3B2E;
+  --c-brand-icon:   #8ADBAE;
+  --c-toggle-off:   #4A5C52;
 
-  --c-gold:        #D4AF37;
-  --c-gold-dark:   #B8982E;
-  --c-gold-soft:   #332500;
-  --c-gold-ink:    #E5C35A;
+  --c-accent-soft:  #352A0C;
+  --c-accent-ink:   #F0CB72;
 
-  --c-ok:          #4ADE80;   /* lebih terang agar terbaca di dark */
-  --c-ok-soft:     #052E16;
-  --c-err:         #F87171;   /* lebih terang agar terbaca di dark */
-  --c-err-soft:    #2D0A0A;
+  --c-hero:         #133F31;
+
+  --c-ok:          #5FD694;
+  --c-ok-soft:     #0F2E1E;
+  --c-err:         #F59A78;
+  --c-err-soft:    #33180E;
   --c-warn:        #FBBF24;
   --c-warn-soft:   #2A1500;
 
-  --c-bg:          #0F1117;
-  --c-surface:     #1A1F2E;   /* card — lebih terang, kontras dengan bg */
-  --c-surface-2:   #212840;   /* zebra row — kontras cukup */
-  --c-border:      #2D3548;
-  --c-border-md:   #3A4460;
+  --c-bg:          #0C1512;
+  --c-surface:     #15211C;
+  --c-surface-2:   #1B2A23;
+  --c-border:      #27382F;
+  --c-border-md:   #3A4F44;
 
-  --c-t1:          #F0F4FF;   /* heading — sangat terang */
-  --c-t2:          #D0D8F0;   /* body text — terang & terbaca */
-  --c-t3:          #9AA5C4;   /* label — lebih terang dari sebelumnya */
-  --c-t4:          #8C96B4;   /* placeholder — subtle tapi terbaca */
+  --c-t1:          #EEF6F1;
+  --c-t2:          #D2E0D8;
+  --c-t3:          #A3B8AD;
+  --c-t4:          #8FA49A;
   --c-inv:         #FFFFFF;
 
   --sh-xs: 0 1px 2px rgba(0,0,0,0.4);
@@ -158,7 +162,7 @@ body {
 
 /* Focus */
 :focus-visible {
-  outline: 2px solid var(--c-navy);
+  outline: 2px solid var(--c-brand-icon);
   outline-offset: 2px;
   border-radius: var(--r-sm);
 }
@@ -169,7 +173,7 @@ body {
 .card {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   box-shadow: var(--sh-xs);
 }
 
@@ -191,21 +195,21 @@ body {
 
 /* Primary — navy */
 .btn-primary {
-  background: var(--c-navy); color: var(--c-inv);
-  border-color: var(--c-navy);
+  background: var(--c-brand); color: var(--c-inv);
+  border-color: var(--c-brand);
 }
 .btn-primary:not(:disabled):hover {
-  background: var(--c-navy-dark); border-color: var(--c-navy-dark);
+  background: var(--c-brand-dark); border-color: var(--c-brand-dark);
   box-shadow: var(--sh-sm); transform: translateY(-1px);
 }
 
 /* Secondary — gold */
 .btn-secondary {
-  background: var(--c-gold); color: #1A1000;
-  border-color: var(--c-gold);
+  background: var(--c-accent); color: var(--c-accent-text);
+  border-color: var(--c-accent);
 }
 .btn-secondary:not(:disabled):hover {
-  background: var(--c-gold-dark); border-color: var(--c-gold-dark);
+  background: var(--c-accent-dark); border-color: var(--c-accent-dark);
   box-shadow: var(--sh-sm); transform: translateY(-1px);
 }
 
@@ -222,7 +226,7 @@ body {
   border-color: var(--c-border-md);
 }
 .btn-ghost:not(:disabled):hover {
-  background: var(--c-navy-soft); border-color: var(--c-navy); color: var(--c-navy);
+  background: var(--c-brand-soft); border-color: var(--c-brand-icon); color: var(--c-brand-icon);
 }
 
 /* Size variants */
@@ -250,8 +254,8 @@ body {
 }
 .input-field::placeholder { color: var(--c-t4); }
 .input-field:focus {
-  border-color: var(--c-navy);
-  box-shadow: 0 0 0 3px var(--c-navy-soft);
+  border-color: var(--c-brand-icon);
+  box-shadow: 0 0 0 3px var(--c-brand-soft);
 }
 .input-field:disabled { background: var(--c-surface-2); opacity: 0.6; cursor: not-allowed; }
 
@@ -274,8 +278,8 @@ body {
   transition: border-color 150ms ease;
 }
 .select-field:focus {
-  border-color: var(--c-navy);
-  box-shadow: 0 0 0 3px var(--c-navy-soft); /* konsisten dengan .input-field:focus — indikator aksesibilitas */
+  border-color: var(--c-brand-icon);
+  box-shadow: 0 0 0 3px var(--c-brand-soft); /* konsisten dengan .input-field:focus — indikator aksesibilitas */
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -290,8 +294,8 @@ body {
 .badge-ok      { background: var(--c-ok-soft);   color: var(--c-ok);   }
 .badge-err     { background: var(--c-err-soft);   color: var(--c-err);  }
 .badge-warn    { background: var(--c-warn-soft);  color: var(--c-warn); }
-.badge-navy    { background: var(--c-navy-soft);  color: var(--c-navy-icon); }
-.badge-gold    { background: var(--c-gold-soft);  color: var(--c-gold-ink); }
+.badge-navy    { background: var(--c-brand-soft);  color: var(--c-brand-icon); }
+.badge-gold    { background: var(--c-accent-soft);  color: var(--c-accent-ink); }
 .badge-default { background: var(--c-surface-2);  color: var(--c-t3);   border: 1px solid var(--c-border-md); }
 
 /* ═══════════════════════════════════════════════════════
@@ -312,10 +316,10 @@ body {
 .nav-item:hover { background: rgba(255,255,255,0.09); color: #fff; }
 .nav-item.active {
   background: rgba(255,255,255,0.14);
-  border-left-color: var(--c-gold);
+  border-left-color: var(--c-accent);
   color: #fff; font-weight: 700;
 }
-.nav-item.active svg { color: var(--c-gold); }
+.nav-item.active svg { color: var(--c-accent); }
 
 /* ═══════════════════════════════════════════════════════
    TABLE
@@ -333,7 +337,7 @@ body {
 
 /* Header */
 .dhkp-table thead th {
-  background: var(--c-navy);
+  background: var(--c-hero);
   color: var(--c-inv);
   font-size: var(--t-xs);
   font-weight: 700;
@@ -351,9 +355,9 @@ body {
 .dhkp-table tbody tr { border-bottom: 1px solid var(--c-border); transition: background 80ms ease; }
 .dhkp-table tbody tr:nth-child(odd)  { background: var(--c-surface); }
 .dhkp-table tbody tr:nth-child(even) { background: var(--c-surface-2); }
-.dhkp-table tbody tr:hover           { background: var(--c-navy-soft); }
+.dhkp-table tbody tr:hover           { background: var(--c-brand-soft); }
 .dhkp-table tbody tr.row-lunas       { background: var(--c-ok-soft); }
-.dhkp-table tbody tr.row-lunas:hover { background: #D4EDDA; }
+.dhkp-table tbody tr.row-lunas:hover { background: var(--c-ok-soft); }
 .dhkp-table tbody td {
   height: 52px; padding: 0 var(--s3);
   color: var(--c-t2); font-size: var(--t-sm);
@@ -363,7 +367,7 @@ body {
 .dhkp-table .col-sticky-left  { position: sticky; left: 0;  z-index: 2; background: inherit; }
 .dhkp-table .col-sticky-right { position: sticky; right: 0; z-index: 2; background: inherit; }
 .dhkp-table thead .col-sticky-left,
-.dhkp-table thead .col-sticky-right { background: var(--c-navy); z-index: 3; }
+.dhkp-table thead .col-sticky-right { background: var(--c-hero); z-index: 3; }
 
 /* ═══════════════════════════════════════════════════════
    STAT CARD
@@ -405,8 +409,8 @@ body {
   align-items: center; justify-content: center;
   transition: all 100ms ease;
 }
-.page-btn:hover:not(:disabled) { background: var(--c-navy-soft); border-color: var(--c-navy); color: var(--c-navy); }
-.page-btn.active { background: var(--c-navy); border-color: var(--c-navy); color: var(--c-inv); font-weight: 700; }
+.page-btn:hover:not(:disabled) { background: var(--c-brand-soft); border-color: var(--c-brand-icon); color: var(--c-brand-icon); }
+.page-btn.active { background: var(--c-brand); border-color: var(--c-brand); color: var(--c-inv); font-weight: 700; }
 .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
 /* ═══════════════════════════════════════════════════════
@@ -476,82 +480,105 @@ body {
   position: fixed; top: 0; left: 0; right: 0; z-index: 200;
   display: flex; align-items: center; justify-content: space-between;
   padding: var(--s3) var(--s4);
-  background: var(--c-navy); color: var(--c-inv);
+  background: var(--c-brand); color: var(--c-inv);
   font-size: var(--t-sm); font-weight: 500; gap: var(--s3);
 }
 
 /* ═══════════════════════════════════════════════════════
    DARK MODE OVERRIDES
-   Token saja tidak cukup untuk komponen yang pakai var(--c-navy)
+   Token saja tidak cukup untuk komponen yang pakai var(--c-brand)
    sebagai warna TEKS — di dark mode navy terlalu gelap.
 ═══════════════════════════════════════════════════════ */
 
-/* Input & select di dark mode — background lebih terang */
-[data-theme="dark"] .input-field {
-  background: #1E2540;
-  border-color: #3A4460;
-  color: #F0F4FF;
-}
-[data-theme="dark"] .input-field:focus {
-  border-color: #5B8FD4;
-  box-shadow: 0 0 0 3px rgba(91,143,212,0.20);
-}
-[data-theme="dark"] .select-field {
-  background-color: #1E2540;
-  border-color: #3A4460;
-  color: #F0F4FF;
-}
-
 /* Badge navy di dark mode — gunakan token navy-soft dan navy-icon */
 [data-theme="dark"] .badge-navy {
-  background: var(--c-navy-soft);
-  color: var(--c-navy-icon);
+  background: var(--c-brand-soft);
+  color: var(--c-brand-icon);
 }
 
 /* Tabel body: pajak dan total pakai biru terang agar terbaca */
 [data-theme="dark"] .dhkp-table td[data-col="pajak"],
 [data-theme="dark"] .dhkp-table td[data-col="total"] {
-  color: var(--c-navy-icon) !important;
-}
-
-/* Subtotal row 1 ("Total Halaman Ini") — navy-soft bg + navy-icon text */
-[data-theme="dark"] .dhkp-table tfoot tr:first-child {
-  background: #1C2D42 !important;  /* sedikit lebih terang dari card surface */
-}
-[data-theme="dark"] .dhkp-table tfoot tr:first-child td {
-  color: var(--c-t2) !important;
-}
-
-/* Subtotal row 2 ("Total s.d. Halaman Ini") — navy tetap gelap, teks gold tetap */
-/* Tidak perlu override, navy sudah gelap di dark mode → gold terbaca ✓ */
-
-/* Hover baris tabel di dark mode — navy-soft (#243B55) cukup kontras */
-[data-theme="dark"] .dhkp-table tbody tr:hover {
-  background: var(--c-navy-soft) !important;
+  color: var(--c-brand-icon) !important;
 }
 
 /* Tombol edit (navy-soft bg) di dark mode */
 [data-theme="dark"] button[data-action="edit"] {
-  background: var(--c-navy-soft) !important;
-  color: var(--c-navy-icon) !important;
-}
-
-/* row-lunas hover di dark mode */
-[data-theme="dark"] .dhkp-table tbody tr.row-lunas:hover {
-  background: #0A2E1A !important;
+  background: var(--c-brand-soft) !important;
+  color: var(--c-brand-icon) !important;
 }
 
 /*
- * Stat icon dark mode: icon color sudah menggunakan --c-navy-icon (biru terang di dark).
+ * Stat icon dark mode: icon color sudah menggunakan --c-brand-icon (biru terang di dark).
  * Tidak perlu filter — token sudah handle perbedaan light/dark.
  */
 
 /* Pagination button hover di dark mode */
 [data-theme="dark"] .page-btn:hover:not(:disabled) {
-  background: var(--c-navy-soft) !important;
-  border-color: var(--c-navy-icon) !important;
-  color: var(--c-navy-icon) !important;
+  background: var(--c-brand-soft) !important;
+  border-color: var(--c-brand-icon) !important;
+  color: var(--c-brand-icon) !important;
 }
+
+/* ═══════════════════════════════════════════════════════
+   NAVIGASI — bar bawah di ponsel, pil di header pada layar lebar
+═══════════════════════════════════════════════════════ */
+.bottom-nav {
+  position: fixed; z-index: 30;
+  left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+  height: var(--bottomnav-h); padding: 6px;
+  display: flex; gap: 4px;
+  background: var(--c-hero); border-radius: var(--r-xl); box-shadow: var(--sh-md);
+}
+.bottom-nav a {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: var(--t-xs); font-weight: 700; text-decoration: none;
+  color: var(--c-hero-mute); border-radius: 18px;
+}
+.bottom-nav a[aria-current="page"] { background: var(--c-accent); color: var(--c-accent-text); }
+.bottom-nav a:focus-visible { outline: 2px solid var(--c-inv); outline-offset: -2px; }
+
+.top-nav { display: none; }
+.app-main { padding-bottom: calc(var(--bottomnav-h) + 24px + env(safe-area-inset-bottom)); }
+.toast-stack { bottom: calc(var(--bottomnav-h) + 20px + env(safe-area-inset-bottom)); right: var(--s4); }
+
+@media (min-width: 900px) {
+  .bottom-nav { display: none; }
+  .app-main { padding-bottom: 0; }
+  .toast-stack { bottom: var(--s4); }
+  .top-nav { display: flex; gap: 4px; }
+  .top-nav a {
+    display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px;
+    font-size: var(--t-sm); font-weight: 700; text-decoration: none;
+    color: var(--c-t2); border-radius: var(--r-full);
+  }
+  .top-nav a:hover { background: var(--c-brand-soft); }
+  .top-nav a[aria-current="page"] { background: var(--c-hero); color: var(--c-inv); }
+}
+
+/* ═══════════════════════════════════════════════════════
+   PETAK — satu petak = 1% objek pajak
+═══════════════════════════════════════════════════════ */
+.hero {
+  background: var(--c-hero); color: var(--c-inv);
+  border-radius: var(--r-xl); padding: var(--s5);
+}
+.parcels { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
+.parcels i { aspect-ratio: 1; border-radius: 3px; background: var(--c-hero-cell); }
+.parcels i.on { background: var(--c-accent); }
+.meter { height: 10px; border-radius: var(--r-full); background: var(--c-border); overflow: hidden; }
+.meter > i { display: block; height: 100%; border-radius: var(--r-full); background: var(--c-ok); }
+
+/* Kartu data (ponsel) */
+.record-card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg); overflow: hidden; }
+.chip {
+  height: var(--touch); padding: 0 16px; border-radius: var(--r-full);
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-family: var(--font-sans); font-size: var(--t-xs); font-weight: 700; white-space: nowrap; cursor: pointer;
+  background: var(--c-surface); color: var(--c-t1); border: 1px solid var(--c-border);
+}
+.chip[aria-pressed="true"] { background: var(--c-hero); border-color: var(--c-hero); color: var(--c-inv); }
+[data-theme="dark"] .chip[aria-pressed="true"] { background: var(--c-brand); border-color: var(--c-brand); }
 
 /* ═══════════════════════════════════════════════════════
    PRINT

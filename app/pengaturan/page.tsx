@@ -54,7 +54,7 @@ export default function PengaturanPage() {
     return (
       <AppShell>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 'var(--s12) 0', gap: 'var(--s3)' }}>
-          <RefreshCw size={20} className="animate-spin" style={{ color: 'var(--c-navy-icon)' }} />
+          <RefreshCw size={20} className="animate-spin" style={{ color: 'var(--c-brand-icon)' }} />
           <span style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}>Memuat pengaturan...</span>
         </div>
       </AppShell>

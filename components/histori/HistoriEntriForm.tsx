@@ -191,7 +191,7 @@ export function HistoriEntriForm({
               <button
                 type="button"
                 onClick={(e) => { e.preventDefault(); set('namaPengelola', form.namaPemilik); }}
-                style={{ marginTop: 6, fontSize: 12, color: 'var(--c-navy-icon)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontWeight: 600 }}
+                style={{ marginTop: 6, fontSize: 12, color: 'var(--c-brand-icon)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontWeight: 600 }}
               >
                 ← Salin dari nama pemilik
               </button>
@@ -237,7 +237,7 @@ export function HistoriEntriForm({
 
           {/* Konversi otomatis */}
           {form.luas.nilai > 0 && (
-            <div style={{ padding: '8px 12px', background: 'var(--c-navy-soft)', borderRadius: 8, fontSize: 13, color: 'var(--c-navy-icon)', marginBottom: 14 }}>
+            <div style={{ padding: '8px 12px', background: 'var(--c-brand-soft)', borderRadius: 8, fontSize: 13, color: 'var(--c-brand-icon)', marginBottom: 14 }}>
               {form.luas.satuan === 'ha'
                 ? `≈ ${(form.luas.nilai * 10000).toLocaleString('id')} m²`
                 : `≈ ${(form.luas.nilai / 10000).toFixed(4)} ha`}
@@ -296,7 +296,7 @@ export function HistoriEntriForm({
             </button>
           )}
           <button onClick={onClose} style={{ flex: 1, height: 44, borderRadius: 'var(--r-sm)', background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
-          <button onClick={handleSave} disabled={saving} style={{ flex: 2, height: 44, borderRadius: 'var(--r-sm)', background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1 }}>
+          <button onClick={handleSave} disabled={saving} style={{ flex: 2, height: 44, borderRadius: 'var(--r-sm)', background: 'var(--c-brand)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1 }}>
             {saving ? 'Menyimpan...' : 'Simpan Entri'}
           </button>
         </div>
