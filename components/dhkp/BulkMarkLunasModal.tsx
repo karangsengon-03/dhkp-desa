@@ -200,7 +200,7 @@ function TabButton({ active, onClick, label }: { active: boolean; onClick: () =>
       style={{
         flex: 1, height: 44, borderRadius: 'var(--r-sm)', border: 'none',
         background: active ? 'var(--c-surface)' : 'transparent',
-        color: active ? 'var(--c-navy)' : 'var(--c-t3)',
+        color: active ? 'var(--c-brand)' : 'var(--c-t3)',
         fontWeight: 700, fontSize: 'var(--t-sm)', cursor: 'pointer',
         boxShadow: active ? '0 1px 3px rgba(0,0,0,0.12)' : 'none',
         transition: 'all 150ms ease',
@@ -250,9 +250,9 @@ function KriteriaForm({ kriteria, onKriteriaChange, queryText, onQueryChange, su
               onClick={() => onKriteriaChange(k)}
               style={{
                 height: 44, borderRadius: 'var(--r-sm)',
-                border: `1.5px solid ${kriteria === k ? 'var(--c-navy)' : 'var(--c-border)'}`,
-                background: kriteria === k ? 'var(--c-navy-soft)' : 'var(--c-surface)',
-                color: kriteria === k ? 'var(--c-navy)' : 'var(--c-t2)',
+                border: `1.5px solid ${kriteria === k ? 'var(--c-brand)' : 'var(--c-border)'}`,
+                background: kriteria === k ? 'var(--c-brand-soft)' : 'var(--c-surface)',
+                color: kriteria === k ? 'var(--c-brand)' : 'var(--c-t2)',
                 fontWeight: 600, fontSize: 'var(--t-xs)', cursor: 'pointer',
                 padding: '0 8px',
               }}
@@ -342,7 +342,7 @@ function PreviewList({ matched, mode, hasQuery }: { matched: DHKPRecord[]; mode:
                 No. {r.nomor} &bull; {r.alamatObjekPajak || '-'}
               </p>
             </div>
-            <span style={{ fontSize: 'var(--t-sm)', fontWeight: 700, color: 'var(--c-navy-mid)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+            <span style={{ fontSize: 'var(--t-sm)', fontWeight: 700, color: 'var(--c-brand-mid)', whiteSpace: 'nowrap', flexShrink: 0 }}>
               {formatRupiah(r.pajakTerhutang)}
             </span>
           </div>

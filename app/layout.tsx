@@ -20,18 +20,19 @@ export const metadata: Metadata = {
     icon: [
       { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
       { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/logo.svg', type: 'image/svg+xml' },
     ],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
+    statusBarStyle: 'default',
     title: 'DHKP Desa Karang Sengon',
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#1E3A5F',
+  themeColor: '#103A2E',
   width: 'device-width',
   initialScale: 1,
 };

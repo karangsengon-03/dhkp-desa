@@ -11,7 +11,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { usePetaBlokList, usePetaPin } from '@/hooks/usePetaBlok';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/Toast';
-import { getDHKP, getPetaBlokImage, savePetaBlokImage, setPetaBlokLock, addPetaPin, updatePetaPin, deletePetaPin } from '@/lib/firestore';
+import { getPetaBlokImage, savePetaBlokImage, setPetaBlokLock, addPetaPin, updatePetaPin, deletePetaPin } from '@/lib/firestore';
 import { compressToLimit, formatFileSize } from '@/lib/imageCompress';
 import { savedMessage } from '@/lib/write';
 import { useGlobalLock } from '@/hooks/useGlobalLock';
@@ -19,9 +19,19 @@ import { LoadError } from '@/components/ui/LoadError';
 import { LockBanner } from '@/components/dhkp/LockBanner';
 import { PinPopup } from '@/components/peta-blok/PinPopup';
 import { PinForm } from '@/components/peta-blok/PinForm';
-import { DHKPRecord, PetaPin } from '@/types';
+import { PetaPin } from '@/types';
+import { useDHKP } from '@/hooks/useDHKP';
+import { useToggleLunas } from '@/hooks/useToggleLunas';
+import { statusPin, StatusPin } from '@/lib/stats';
 import { ROUTES } from '@/lib/routes';
 import { zIndex } from '@/tokens';
+
+const WARNA_STATUS: Record<StatusPin, string> = {
+  lunas: 'var(--c-ok-solid)', belum: 'var(--c-err-solid)', kosong: '#5F6E67',
+};
+const LABEL_STATUS: Record<StatusPin, string> = {
+  lunas: 'Lunas', belum: 'Belum lunas', kosong: 'Belum dihubungkan',
+};
 
 export default function PetaBlokDetailPage() {
   const params            = useParams<{ blokId: string }>();
@@ -41,14 +51,22 @@ export default function PetaBlokDetailPage() {
   const [imgLoadedFor, setImgLoadedFor] = useState<string | null>(null);
   const imgLoading = imgLoadedFor !== blokId;
   const [uploading,    setUploading]    = useState(false);
-  const [allRecords,   setAllRecords]   = useState<DHKPRecord[]>([]);
   const [selectedPin,  setSelectedPin]  = useState<PetaPin | null>(null);  // popup mode
   const [addCoords,    setAddCoords]    = useState<{ xPct: number; yPct: number } | null>(null); // add mode
   const [editPin,      setEditPin]      = useState<PetaPin | null>(null);  // edit mode
   const [addModeOn,    setAddModeOn]    = useState(false);
   const imgContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef    = useRef<HTMLInputElement>(null);
-  const tahun           = new Date().getFullYear();
+  // Status dan pencarian pin memakai data tahun berjalan; awal tahun, saat belum
+  // disiapkan, memakai tahun sebelumnya. Keduanya langsung ikut bila data berubah.
+  const tahunIni        = new Date().getFullYear();
+  const sekarang        = useDHKP(tahunIni);
+  const pakaiLalu       = !sekarang.loading && !sekarang.error && sekarang.records.length === 0;
+  const lalu            = useDHKP(pakaiLalu ? tahunIni - 1 : tahunIni);
+  const tahun           = pakaiLalu ? tahunIni - 1 : tahunIni;
+  const allRecords      = pakaiLalu ? lalu.records : sekarang.records;
+  const toggleLunas     = useToggleLunas(tahun);
+  const statusSemua     = pins.map((p) => statusPin(p.nops, allRecords));
   const userName        = user?.displayName ?? user?.email ?? 'Admin';
   const blokLocked      = blok?.isLocked ?? false;
   // Kunci global maupun kunci blok sama-sama menutup perubahan
@@ -60,12 +78,11 @@ export default function PetaBlokDetailPage() {
       .then(setImgSrc)
       .catch(() => showToast('Gagal memuat gambar peta. Periksa koneksi.', 'danger'))
       .finally(() => setImgLoadedFor(blokId));
-    // Awal tahun, data tahun berjalan mungkin belum disiapkan
-    getDHKP(tahun)
-      .then((records) => (records.length > 0 ? records : getDHKP(tahun - 1)))
-      .then(setAllRecords)
-      .catch(() => showToast('Gagal memuat data DHKP.', 'danger'));
-  }, [blokId, tahun, showToast]);
+  }, [blokId, showToast]);
+
+  useEffect(() => {
+    if (sekarang.error || lalu.error) showToast('Gagal memuat data DHKP.', 'danger');
+  }, [sekarang.error, lalu.error, showToast]);
 
   // Upload foto baru
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -140,7 +157,7 @@ export default function PetaBlokDetailPage() {
         <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--c-t4)' }}>
           <AlertTriangle size={40} style={{ opacity: 0.3, marginBottom: 12 }} />
           <p>Blok tidak ditemukan.</p>
-          <button onClick={() => router.push(ROUTES.petaBlok)} style={{ marginTop: 12, padding: '8px 20px', borderRadius: 8, background: 'var(--c-navy)', color: 'var(--c-inv)', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
+          <button onClick={() => router.push(ROUTES.petaBlok)} style={{ marginTop: 12, padding: '8px 20px', borderRadius: 8, background: 'var(--c-brand)', color: 'var(--c-inv)', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
             Kembali ke Daftar Blok
           </button>
         </div>
@@ -214,7 +231,7 @@ export default function PetaBlokDetailPage() {
                 onClick={() => setAddModeOn((v) => !v)}
                 style={{
                   height: 'var(--touch)', padding: '0 14px', borderRadius: 8,
-                  background: addModeOn ? 'var(--c-warn-solid)' : 'var(--c-navy)',
+                  background: addModeOn ? 'var(--c-warn-solid)' : 'var(--c-brand)',
                   border: 'none',
                   color: 'var(--c-inv)', fontSize: 13, fontWeight: 700, cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: 6,
@@ -273,7 +290,7 @@ export default function PetaBlokDetailPage() {
                   onClick={() => fileInputRef.current?.click()}
                   style={{
                     height: 44, padding: '0 24px', borderRadius: 'var(--r-sm)',
-                    background: 'var(--c-navy)', border: 'none',
+                    background: 'var(--c-brand)', border: 'none',
                     color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: 'pointer',
                     display: 'inline-flex', alignItems: 'center', gap: 8,
                   }}
@@ -303,15 +320,9 @@ export default function PetaBlokDetailPage() {
               key={pin.id}
               onClick={(e) => {
                 e.stopPropagation();
-                if (!addModeOn) {
-                  if (!isLocked) {
-                    setEditPin(pin);
-                  } else {
-                    setSelectedPin(pin);
-                  }
-                }
+                if (!addModeOn) setSelectedPin(pin);
               }}
-              aria-label={`Pin nomor ${pin.angkaPeta}`}
+              aria-label={`Pin nomor ${pin.angkaPeta}, ${LABEL_STATUS[statusPin(pin.nops, allRecords)]}`}
               title={`Nomor ${pin.angkaPeta}${pin.nops.length > 0 ? ` · ${pin.nops.length} data DHKP` : ''}`}
               style={{
                 position: 'absolute',
@@ -328,7 +339,7 @@ export default function PetaBlokDetailPage() {
               <span style={{
                 width: 28, height: 28,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: pin.nops.length > 0 ? 'var(--c-navy)' : 'var(--c-warn-solid)',
+                background: WARNA_STATUS[statusPin(pin.nops, allRecords)],
                 color: 'var(--c-inv)',
                 border: '2px solid var(--c-inv)',
                 borderRadius: '50% 50% 50% 0',
@@ -341,27 +352,20 @@ export default function PetaBlokDetailPage() {
           ))}
         </div>
 
-        {/* Info legenda pin */}
+        {/* Status dan legenda pin */}
         {imgSrc && (
-          <div style={{ display: 'flex', gap: 16, marginTop: 10, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--c-t3)' }}>
-              <div style={{ width: 14, height: 14, borderRadius: '50%', background: 'var(--c-navy)' }} />
-              Pin terhubung ke DHKP
+          <div className="card" style={{ marginTop: 12, padding: 14 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 18px', fontSize: 'var(--t-sm)', fontWeight: 700, color: 'var(--c-t1)' }}>
+              {(['lunas', 'belum', 'kosong'] as const).map((k) => (
+                <span key={k} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <i aria-hidden style={{ width: 14, height: 14, borderRadius: 4, background: WARNA_STATUS[k] }} />
+                  {LABEL_STATUS[k]} {statusSemua.filter((x) => x === k).length}
+                </span>
+              ))}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--c-t3)' }}>
-              <div style={{ width: 14, height: 14, borderRadius: '50%', background: 'var(--c-warn)' }} />
-              Pin belum dihubungkan
-            </div>
-            {!isLocked && (
-              <div style={{ fontSize: 12, color: 'var(--c-t4)', marginLeft: 'auto' }}>
-                {addModeOn ? '✦ Mode pasang pin aktif' : 'Klik pin untuk edit'}
-              </div>
-            )}
-            {isLocked && (
-              <div style={{ fontSize: 12, color: 'var(--c-t4)', marginLeft: 'auto' }}>
-                Klik pin untuk lihat data DHKP
-              </div>
-            )}
+            <p style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 8 }}>
+              Status pembayaran tahun {tahun}. {addModeOn ? 'Mode pasang pin aktif.' : 'Ketuk pin untuk melihat data.'}
+            </p>
           </div>
         )}
 
@@ -375,12 +379,15 @@ export default function PetaBlokDetailPage() {
         />
       </div>
 
-      {/* Popup mode: lihat data DHKP (blok terkunci) */}
+      {/* Kartu pin: data terhubung, tandai lunas, ubah pin */}
       {selectedPin && (
         <PinPopup
           pin={selectedPin}
           records={popupRecords}
           onClose={() => setSelectedPin(null)}
+          onToggleLunas={toggleLunas}
+          dataTerkunci={globalLock.isLocked}
+          onEdit={isLocked ? undefined : () => { setEditPin(selectedPin); setSelectedPin(null); }}
         />
       )}
 

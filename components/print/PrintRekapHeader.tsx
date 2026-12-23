@@ -21,8 +21,8 @@ export function PrintRekapHeader({ appInfo, tahun }: PrintRekapHeaderProps) {
             display: flex;
             align-items: center;
             gap: 14px;
-            border-top: 3px solid var(--c-navy, #1E3A5F);
-            border-bottom: 1px solid var(--c-navy, #1E3A5F);
+            border-top: 3px solid var(--c-brand, #1E3A5F);
+            border-bottom: 1px solid var(--c-brand, #1E3A5F);
             padding: 10px 0;
             margin-bottom: 12px;
           }
@@ -46,13 +46,13 @@ export function PrintRekapHeader({ appInfo, tahun }: PrintRekapHeaderProps) {
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            color: var(--c-navy, #1E3A5F);
+            color: var(--c-brand, #1E3A5F);
             margin-bottom: 2px;
           }
           .prh-titles .t2 {
             font-size: 11px;
             font-weight: 600;
-            color: var(--c-navy, #1E3A5F);
+            color: var(--c-brand, #1E3A5F);
             margin-bottom: 2px;
           }
           .prh-titles .t3 {

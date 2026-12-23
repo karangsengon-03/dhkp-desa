@@ -2,7 +2,7 @@
 
 import { useState, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Plus, Search, Users, CheckCircle, XCircle, ChevronLeft, ChevronRight, CheckCheck, Copy, X } from 'lucide-react';
+import { Plus, Search, Users, ChevronLeft, ChevronRight, CheckCheck, Copy, X } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/Button';
 import { useDHKP } from '@/hooks/useDHKP';
@@ -14,6 +14,9 @@ import { LoadError } from '@/components/ui/LoadError';
 import { DHKPRecord } from '@/types';
 import { LockBanner } from '@/components/dhkp/LockBanner';
 import { RecordTable } from '@/components/dhkp/RecordTable';
+import { RecordCards } from '@/components/dhkp/RecordCards';
+import { PageTotals } from '@/components/dhkp/PageTotals';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import { RecordModal } from '@/components/dhkp/RecordModal';
 import { DeleteConfirmModal } from '@/components/dhkp/DeleteConfirmModal';
 import { BulkMarkLunasModal } from '@/components/dhkp/BulkMarkLunasModal';
@@ -37,6 +40,7 @@ export default function DataPage() {
 
 function DataPageContent() {
   const { showToast } = useToast();
+  const isPhone = useIsPhone();
   // Tautan "Lihat Detail" dari peta blok membawa ?nop=
   const nopParam = useSearchParams().get('nop');
 
@@ -183,24 +187,12 @@ function DataPageContent() {
 
   return (
     <AppShell>
-      {/* Judul halaman */}
-      <div style={{ marginBottom: 16 }}>
-        <h1 className="font-bold" style={{ color: 'var(--c-t1)', fontSize: 'var(--t-xl)' }}>
-          Data DHKP
-        </h1>
-        <p className="mt-0.5" style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)' }}>
-          Daftar Himpunan Ketetapan Pajak &amp; Pembayaran — Tahun {tahun}
-        </p>
-      </div>
-
-      {/* Baris 1: Tahun */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <label className="font-medium" style={{ color: 'var(--c-t3)', fontSize: 'var(--t-sm)', whiteSpace: 'nowrap' }}>
-          Tahun:
-        </label>
+      {/* Judul dan tahun */}
+      <div className="flex items-center justify-between gap-3" style={{ marginBottom: 12 }}>
+        <h1 style={{ color: 'var(--c-t1)', fontSize: 'var(--t-xl)', fontWeight: 800 }}>Data wajib pajak</h1>
         <select
-          className="input-field"
-          style={{ width: 90, height: 'var(--touch)', flexShrink: 0, boxSizing: 'border-box' }}
+          aria-label="Tahun"
+          className="select-field"
           value={tahun}
           onChange={e => handleTahunChangeWithReset(Number(e.target.value))}
         >
@@ -208,125 +200,65 @@ function DataPageContent() {
         </select>
       </div>
 
-      {/* Baris 2: +Tambah dan Kolom — center */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, justifyContent: 'center' }}>
-        <button
-          onClick={handleOpenAdd}
-          disabled={isLocked}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 6,
-            height: 'var(--touch)', padding: '0 20px', flexShrink: 0,
-            background: 'var(--c-navy)', color: 'var(--c-inv)',
-            border: 'none', borderRadius: 'var(--r-md)',
-            fontSize: 14, fontWeight: 600, cursor: isLocked ? 'not-allowed' : 'pointer',
-            opacity: isLocked ? 0.5 : 1, whiteSpace: 'nowrap',
-          }}
-        >
-          <Plus size={15} /> Tambah
-        </button>
-        <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />
-      </div>
-
-      {/* Baris 2b: Tandai Lunas Massal — trigger, atau bar konteks saat mode seleksi aktif */}
-      {!selectionMode ? (
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
-          <button
-            onClick={handleToggleSelectionMode}
-            disabled={isLocked || jumlahBelum === 0}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              height: 'var(--touch)', padding: '0 16px',
-              background: 'var(--c-surface)', color: 'var(--c-navy)',
-              border: '1.5px solid var(--c-navy)', borderRadius: 'var(--r-md)',
-              fontSize: 13, fontWeight: 600,
-              cursor: (isLocked || jumlahBelum === 0) ? 'not-allowed' : 'pointer',
-              opacity: (isLocked || jumlahBelum === 0) ? 0.4 : 1, whiteSpace: 'nowrap',
-            }}
-          >
-            <CheckCheck size={15} /> Tandai Lunas Massal
-          </button>
-        </div>
-      ) : (
-        <div style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
-          marginBottom: 10, padding: '8px 12px',
-          background: 'var(--c-navy-soft)', borderRadius: 'var(--r-md)',
-          border: '1px solid var(--c-navy)', flexWrap: 'wrap',
-        }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--c-navy)' }}>
-            {selectedIds.size > 0 ? `${selectedIds.size} dicentang` : 'Centang data di tabel'}
-          </span>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <button
-              onClick={() => setBulkModalOpen(true)}
-              disabled={selectedIds.size === 0}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 4,
-                height: 'var(--touch)', padding: '0 12px',
-                background: 'var(--c-navy)', color: 'var(--c-inv)',
-                border: 'none', borderRadius: 'var(--r-sm)',
-                fontSize: 12, fontWeight: 700,
-                cursor: selectedIds.size === 0 ? 'not-allowed' : 'pointer',
-                opacity: selectedIds.size === 0 ? 0.4 : 1, whiteSpace: 'nowrap',
-              }}
-            >
-              <CheckCheck size={13} /> Tandai Lunas
-            </button>
-            <button
-              onClick={handleToggleSelectionMode}
-              aria-label="Batal pilih"
-              style={{
-                width: 'var(--touch)', height: 'var(--touch)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: 'transparent', color: 'var(--c-navy)',
-                border: '1px solid var(--c-navy)', borderRadius: 'var(--r-sm)', cursor: 'pointer',
-              }}
-            >
-              <X size={15} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Baris 3: Semua + Lunas + Belum — center */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 16, justifyContent: 'center', flexWrap: 'nowrap', overflowX: 'auto' }}>
-        <FilterBadge
-          label="Semua" value={total}
-          icon={<Users size={14} />}
-          color="var(--c-navy)" bg="var(--c-navy-soft)"
-          active={filterStatus === 'semua'} onClick={() => handleFilterChange('semua')}
-        />
-        <FilterBadge
-          label="Lunas" value={jumlahLunas}
-          icon={<CheckCircle size={14} />}
-          color="var(--c-ok)" bg="var(--c-ok-soft)"
-          active={filterStatus === 'lunas'} onClick={() => handleFilterChange('lunas')}
-        />
-        <FilterBadge
-          label="Belum" value={jumlahBelum}
-          icon={<XCircle size={14} />}
-          color="var(--c-err)" bg="var(--c-err-soft)"
-          active={filterStatus === 'belum'} onClick={() => handleFilterChange('belum')}
-        />
-      </div>
-
       {/* Lock Banner */}
       <LockBanner lock={lock} />
 
       {/* Search */}
-      <div className="relative mb-4">
+      <div className="relative" style={{ marginBottom: 12 }}>
         <Search
-          size={15}
-          className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          size={18}
+          className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
           style={{ color: 'var(--c-t4)' }}
         />
         <input
           className="input-field"
-          style={{ paddingLeft: 36 }}
-          placeholder="Cari nama wajib pajak, NOP, atau nomor induk…"
+          style={{ paddingLeft: 46, height: 52, borderRadius: 'var(--r-md)' }}
+          aria-label="Cari data"
+          placeholder="Cari nama, NOP, atau nomor induk…"
           value={search}
           onChange={e => handleSearchChange(e.target.value)}
         />
       </div>
+
+      {/* Saringan status */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 10, overflowX: 'auto' }}>
+        {([['semua', 'Semua', total], ['belum', 'Belum lunas', jumlahBelum], ['lunas', 'Lunas', jumlahLunas]] as const).map(([key, label, n]) => (
+          <button key={key} type="button" className="chip" aria-pressed={filterStatus === key} onClick={() => handleFilterChange(key)}>
+            {label} <span style={{ opacity: 0.75 }}>{n.toLocaleString('id-ID')}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Aksi, atau bar konteks saat mode seleksi aktif */}
+      {!selectionMode ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+          <button type="button" className="btn btn-primary" onClick={handleOpenAdd} disabled={isLocked}>
+            <Plus size={18} /> Tambah
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={handleToggleSelectionMode} disabled={isLocked || jumlahBelum === 0}>
+            <CheckCheck size={18} /> Tandai Lunas Massal
+          </button>
+          {!isPhone && <ColumnToggle visible={visible} onToggle={toggleCol} onShowAll={showAllCols} />}
+        </div>
+      ) : (
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
+          marginBottom: 14, padding: '10px 12px', borderRadius: 'var(--r-md)',
+          background: 'var(--c-brand-soft)',
+        }}>
+          <span style={{ fontSize: 'var(--t-sm)', fontWeight: 700, color: 'var(--c-t1)' }}>
+            {selectedIds.size > 0 ? `${selectedIds.size} dicentang` : isPhone ? 'Ketuk kartu untuk memilih' : 'Centang data di tabel'}
+          </span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setBulkModalOpen(true)} disabled={selectedIds.size === 0}>
+              <CheckCheck size={16} /> Tandai Lunas
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={handleToggleSelectionMode} aria-label="Batal pilih" style={{ width: 'var(--touch)', padding: 0 }}>
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Table atau skeleton */}
       {error ? (
@@ -338,6 +270,20 @@ function DataPageContent() {
           tahun={tahun} isLocked={isLocked} onAdd={handleOpenAdd}
           onCopy={handleCopyYear} copying={copying}
         />
+      ) : isPhone ? (
+        <>
+          <RecordCards
+            records={pageRecords}
+            tahun={tahun}
+            lock={lock}
+            onEdit={handleOpenEdit}
+            onDelete={handleOpenDelete}
+            selectionMode={selectionMode}
+            selectedIds={selectedIds}
+            onToggleSelect={handleToggleSelectRecord}
+          />
+          {pageRecords.length > 0 && <PageTotals page={totalPajakPage} running={totalPajakAll} />}
+        </>
       ) : (
         <RecordTable
           records={pageRecords}
@@ -423,31 +369,6 @@ function DataPageContent() {
 
 /* ── Sub-components ─────────────────────────────────────────────── */
 
-function FilterBadge({ label, value, icon, color, bg, active, onClick }: {
-  label: string; value: number; icon: React.ReactNode;
-  color: string; bg: string; active: boolean; onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        display: 'inline-flex', alignItems: 'center', gap: 4,
-        padding: '0 10px', height: 'var(--touch)', borderRadius: 'var(--r-full)',
-        background: active ? color : bg,
-        color: active ? 'var(--c-inv)' : color,
-        border: `1.5px solid ${color}`,
-        fontSize: 12, fontWeight: 700,
-        cursor: 'pointer', whiteSpace: 'nowrap',
-        transition: 'all 120ms ease', flexShrink: 0,
-      }}
-    >
-      {icon}
-      <span>{label}:</span>
-      <strong>{value}</strong>
-    </button>
-  );
-}
-
 function PaginBtn({ onClick, disabled, active, label }: {
   onClick: () => void; disabled?: boolean; active?: boolean; label: React.ReactNode;
 }) {
@@ -459,9 +380,9 @@ function PaginBtn({ onClick, disabled, active, label }: {
         minWidth: 44, height: 'var(--touch)',
         padding: '0 8px',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: active ? 'var(--c-navy)' : 'var(--c-surface-2)',
+        background: active ? 'var(--c-brand)' : 'var(--c-surface-2)',
         color: active ? 'var(--c-inv)' : disabled ? 'var(--c-t4)' : 'var(--c-t1)',
-        border: `1px solid ${active ? 'var(--c-navy)' : 'var(--c-border)'}`,
+        border: `1px solid ${active ? 'var(--c-brand)' : 'var(--c-border)'}`,
         borderRadius: 6,
         fontSize: 13, fontWeight: 600,
         cursor: disabled ? 'not-allowed' : 'pointer',
@@ -481,7 +402,7 @@ function TableSkeleton() {
       {/* header row */}
       <div
         className="flex gap-3 px-4 py-3"
-        style={{ background: 'var(--c-navy)' }}
+        style={{ background: 'var(--c-hero)' }}
       >
         {[40, 100, 80, 160, 120, 90, 70, 60, 80, 70, 60, 80, 60].map((w, i) => (
           <div key={i} className="h-3 rounded skeleton flex-shrink-0" style={{ width: w, opacity: 0.3 }} />
@@ -513,7 +434,7 @@ function EmptyState({ tahun, isLocked, onAdd, onCopy, copying }: {
     <div className="flex flex-col items-center justify-center py-20 gap-4">
       <div
         className="w-16 h-16 rounded-full flex items-center justify-center"
-        style={{ background: 'var(--c-navy-soft)', color: 'var(--c-navy)' }}
+        style={{ background: 'var(--c-brand-soft)', color: 'var(--c-brand-icon)' }}
       >
         <Users size={28} />
       </div>

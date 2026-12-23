@@ -161,7 +161,7 @@ export default function RiwayatPage() {
         <LoadError error={error} onRetry={fetchData} />
       ) : loading ? (
         <div className="flex justify-center items-center" style={{ padding: 'var(--s12) 0' }}>
-          <RefreshCw size={28} className="animate-spin" style={{ color: 'var(--c-navy-icon)' }} />
+          <RefreshCw size={28} className="animate-spin" style={{ color: 'var(--c-brand-icon)' }} />
         </div>
       ) : filtered.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 text-center" style={{ padding: 'var(--s12)' }}>
