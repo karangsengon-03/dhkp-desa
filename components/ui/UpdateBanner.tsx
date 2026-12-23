@@ -36,7 +36,7 @@ export function UpdateBanner() {
         className="btn btn-sm"
         style={{
           background: 'var(--c-gold)',
-          color: 'var(--c-inv)',
+          color: 'var(--c-gold-text)',
           border: 'none',
           flexShrink: 0,
         }}

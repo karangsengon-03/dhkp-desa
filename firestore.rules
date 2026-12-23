@@ -1,5 +1,8 @@
 // firestore.rules — DHKP Desa Karang Sengon
 // UID allowlist: hanya dua akun admin yang terdaftar.
+//
+// Deploy aturan SETELAH aplikasi versi baru terpasang:
+//   firebase deploy --only firestore:rules
 
 rules_version = '2';
 service cloud.firestore {
@@ -13,65 +16,136 @@ service cloud.firestore {
         ];
     }
 
-    // DHKP Records
+    // ── Kunci global: saat terkunci, data tidak bisa diubah ──
+    function globalLockPath() {
+      return /databases/$(database)/documents/settings/globalLock;
+    }
+    function unlocked() {
+      return !exists(globalLockPath())
+        || get(globalLockPath()).data.get('isLocked', false) != true;
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // ── DHKP Records ──
+    // Tipe hanya diperiksa pada field yang ditulis, sehingga data lama yang
+    // bentuknya belum rapi masih bisa diperbaiki.
+    function validRecord(d, keys) {
+      return (!keys.hasAny(['nomor']) || d.nomor is number)
+        && (!keys.hasAny(['nop']) || d.nop is string)
+        && (!keys.hasAny(['nomorInduk']) || d.nomorInduk is string)
+        && (!keys.hasAny(['namaWajibPajak']) || d.namaWajibPajak is string)
+        && (!keys.hasAny(['alamatObjekPajak']) || d.alamatObjekPajak is string)
+        && (!keys.hasAny(['pajakTerhutang']) || (d.pajakTerhutang is number && d.pajakTerhutang >= 0))
+        && (!keys.hasAny(['perubahanPajak']) || d.perubahanPajak is number)
+        && (!keys.hasAny(['statusLunas']) || d.statusLunas is bool)
+        && (!keys.hasAny(['tanggalBayar']) || d.tanggalBayar is string)
+        && (!keys.hasAny(['luasTanah']) || (d.luasTanah is number && d.luasTanah >= 0))
+        && (!keys.hasAny(['luasBangunan']) || (d.luasBangunan is number && d.luasBangunan >= 0))
+        && (!keys.hasAny(['dikelolaOleh']) || d.dikelolaOleh is string);
+    }
+
     match /dhkp/{tahun}/records/{recordId} {
       allow read:   if isAllowedUser();
-      allow create: if isAllowedUser()
+      allow create: if isAllowedUser() && unlocked()
         && request.resource.data.keys().hasAll(['nomor','nop','namaWajibPajak','pajakTerhutang'])
-        && request.resource.data.nomor is number
-        && request.resource.data.pajakTerhutang is number
-        && request.resource.data.pajakTerhutang >= 0;
-      allow update: if isAllowedUser()
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt']);
-      allow delete: if isAllowedUser();
+        && validRecord(request.resource.data, request.resource.data.keys());
+      allow update: if isAllowedUser() && unlocked()
+        && !changedKeys().hasAny(['createdAt'])
+        && validRecord(request.resource.data, changedKeys());
+      allow delete: if isAllowedUser() && unlocked();
     }
 
-    // Settings (globalLock, appInfo)
+    // ── Settings ──
     match /settings/{docId} {
-      allow read, write: if isAllowedUser();
+      allow read: if isAllowedUser();
+    }
+    match /settings/globalLock {
+      allow create, update: if isAllowedUser()
+        && request.resource.data.isLocked is bool
+        && request.resource.data.lockedBy == request.auth.token.email;
+    }
+    match /settings/appInfo {
+      allow create, update: if isAllowedUser();
     }
 
-    // Changelog — hanya create, tidak boleh update/delete
+    // ── Riwayat: hanya bisa ditambah, atas nama sendiri, waktu server ──
     match /changelog/{entryId} {
       allow read:   if isAllowedUser();
       allow create: if isAllowedUser()
         && request.resource.data.keys().hasAll([
              'recordId','tahun','editedBy','field','editedAt',
              'namaWajibPajak','nilaiLama','nilaiBaru'
-           ]);
+           ])
+        && request.resource.data.editedBy == request.auth.token.email
+        && request.resource.data.editedAt == request.time
+        && request.resource.data.tahun is int
+        && request.resource.data.field is string;
       allow update: if false;
       allow delete: if false;
     }
 
-    // Peta Blok — metadata blok
+    // ── Peta Blok ──
     match /petaBlok/{blokId} {
-      allow read, write: if isAllowedUser();
+      function blokPath() {
+        return /databases/$(database)/documents/petaBlok/$(blokId);
+      }
+      function blokUnlocked() {
+        return !exists(blokPath()) || get(blokPath()).data.get('isLocked', false) != true;
+      }
+
+      allow read:   if isAllowedUser();
+      allow create: if isAllowedUser() && unlocked();
+      // Blok terkunci hanya boleh dibuka kuncinya
+      allow update: if isAllowedUser() && unlocked()
+        && (resource.data.get('isLocked', false) != true
+            || changedKeys().hasOnly(['isLocked','updatedAt']));
+      allow delete: if isAllowedUser() && unlocked()
+        && resource.data.get('isLocked', false) != true;
 
       // Gambar base64 tersimpan di subcollection imageData
       match /imageData/{docId} {
-        allow read, write: if isAllowedUser();
+        allow read:  if isAllowedUser();
+        allow write: if isAllowedUser() && unlocked() && blokUnlocked();
       }
 
       // Pin marker di atas peta
       match /pins/{pinId} {
-        allow read, write: if isAllowedUser();
+        allow read:  if isAllowedUser();
+        allow write: if isAllowedUser() && unlocked() && blokUnlocked();
       }
     }
 
-    // Histori Kepemilikan Tanah
+    // ── Histori Kepemilikan Tanah ──
     match /historiTanah/{nop} {
-      allow read, write: if isAllowedUser();
+      function historiPath() {
+        return /databases/$(database)/documents/historiTanah/$(nop);
+      }
+      function historiUnlocked() {
+        return !exists(historiPath()) || get(historiPath()).data.get('isLocked', false) != true;
+      }
+
+      allow read:   if isAllowedUser();
+      allow create: if isAllowedUser() && unlocked();
+      // Tidak bisa ditimpa: pembuat, waktu buat, dan NOP tetap
+      allow update: if isAllowedUser() && unlocked()
+        && !changedKeys().hasAny(['createdBy','createdAt','nop'])
+        && (resource.data.get('isLocked', false) != true
+            || changedKeys().hasOnly(['isLocked','updatedAt']));
+      allow delete: if isAllowedUser() && unlocked()
+        && resource.data.get('isLocked', false) != true;
 
       // Entri timeline per bidang tanah
       match /entri/{entryId} {
         allow read:   if isAllowedUser();
-        allow create: if isAllowedUser()
+        allow create: if isAllowedUser() && unlocked() && historiUnlocked()
           && request.resource.data.keys().hasAll([
                'urutan','namaPemilik','namaPengelola',
                'statusPengelola','tahunMulai','luas','peralihan','editedBy'
              ]);
-        allow update: if isAllowedUser();
-        allow delete: if isAllowedUser();
+        allow update, delete: if isAllowedUser() && unlocked() && historiUnlocked();
       }
     }
 

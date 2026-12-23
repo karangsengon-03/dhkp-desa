@@ -4,12 +4,12 @@
  *
  * Aturan:
  * - Tidak pernah log data sensitif warga (NIK, nama, NOP, nomor telepon)
- * - Di production: tidak ada output (Sentry tidak dipakai — berbayar)
+ * - Di production: galat dikirim ke /api/log (terbaca di Vercel → Logs),
+ *   dengan angka panjang dan email disamarkan
  * - Di development: log ke console dengan prefix [DHKP]
  *
  * Catatan: Sentry sengaja dihapus dari project ini karena membutuhkan
- * langganan berbayar dan memperlambat build Vercel. Error di production
- * dapat dipantau via Vercel Functions Logs dan Firebase Console.
+ * langganan berbayar dan memperlambat build Vercel.
  */
 
 type LogLevel = 'info' | 'warn' | 'error';
@@ -33,6 +33,23 @@ function log(level: LogLevel, message: string, context?: Record<string, unknown>
   }
 }
 
+import { redactText, redactUrl } from './redact';
+
+/** Batas per muat halaman, agar galat berulang tidak membanjiri log */
+let remaining = 5;
+
+export function reportError(error: unknown): void {
+  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  if (!isProd()) { log('error', message); return; }
+  if (typeof window === 'undefined' || remaining <= 0) return;
+  remaining--;
+  fetch('/api/log', {
+    method: 'POST',
+    keepalive: true,
+    body: JSON.stringify({ message: redactText(message), path: redactUrl(window.location.pathname) }),
+  }).catch(() => {});
+}
+
 export const logger = {
   info: (message: string, context?: Record<string, unknown>) =>
     log('info', message, context),
@@ -42,11 +59,8 @@ export const logger = {
     log('error', message, context),
 
   /**
-   * Log exception — console di dev, silent di production.
+   * Log exception — console di dev, dilaporkan ke /api/log di production.
    * JANGAN pass objek yang mengandung data warga di sini.
    */
-  exception: (error: unknown, context?: Record<string, unknown>) => {
-    const message = error instanceof Error ? error.message : String(error);
-    log('error', message, context);
-  },
+  exception: (error: unknown) => reportError(error),
 };

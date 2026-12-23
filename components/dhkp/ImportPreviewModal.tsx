@@ -1,136 +1,113 @@
 'use client';
 
-import { X, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
-import { ImportRow } from '@/app/export-import/page';
+import { CheckCircle, XCircle } from 'lucide-react';
+import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
+import type { ImportPlan } from '@/components/export-import/SeksiImport';
+import type { ImportAction, PlanRow } from '@/lib/importData';
+import { FIELD_LABELS, FieldChange } from '@/lib/record';
 import { maskNOP } from '@/lib/masking';
-import { zIndex } from '@/tokens';
 
 interface ImportPreviewModalProps {
-  open: boolean;
+  plan: ImportPlan | null;
   onClose: () => void;
   onConfirm: () => void;
-  rows: ImportRow[];
-  loading: boolean;
 }
 
-export function ImportPreviewModal({ open, onClose, onConfirm, rows, loading }: ImportPreviewModalProps) {
-  if (!open) return null;
+const AKSI: Record<ImportAction, { label: string; badge: string }> = {
+  ubah:  { label: 'Diubah', badge: 'badge-warn' },
+  baru:  { label: 'Baru', badge: 'badge-ok' },
+  error: { label: 'Ditolak', badge: 'badge-err' },
+  sama:  { label: 'Sama', badge: 'badge-default' },
+};
+const URUTAN: ImportAction[] = ['error', 'ubah', 'baru', 'sama'];
+/** Baris "sama" tidak perlu ditampilkan satu per satu; batasi agar tetap ringan */
+const MAX_ROWS = 300;
 
-  const valid = rows.filter((r) => r.errors.length === 0);
-  const invalid = rows.filter((r) => r.errors.length > 0);
+function nilai(field: FieldChange['field'], v: FieldChange['to']): string {
+  if (field === 'statusLunas') return v ? 'Lunas' : 'Belum';
+  if (v === '') return 'kosong';
+  return typeof v === 'number' ? v.toLocaleString('id-ID') : String(v);
+}
+
+function Rincian({ row }: { row: PlanRow }) {
+  if (row.action === 'error') return <>{row.errors.join(' · ')}</>;
+  if (row.action === 'sama') return <>Tidak ada perubahan</>;
+  if (row.action === 'baru') {
+    return <>Pajak {(row.data.pajakTerhutang ?? 0).toLocaleString('id-ID')} · {row.data.statusLunas ? 'Lunas' : 'Belum'}</>;
+  }
+  return (
+    <>
+      {row.changes.map((c) => (
+        <div key={c.field}>
+          <strong>{FIELD_LABELS[c.field]}:</strong> {nilai(c.field, c.from)} → {nilai(c.field, c.to)}
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function ImportPreviewModal({ plan, onClose, onConfirm }: ImportPreviewModalProps) {
+  if (!plan) return null;
+
+  const jumlah = (a: ImportAction) => plan.rows.filter((r) => r.action === a).length;
+  const akanDisimpan = jumlah('baru') + jumlah('ubah');
+  const tahunan = [...new Set(plan.rows.map((r) => r.tahun))];
+  const rows = [...plan.rows]
+    .sort((a, b) => URUTAN.indexOf(a.action) - URUTAN.indexOf(b.action))
+    .slice(0, MAX_ROWS);
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: zIndex.popover, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-      {/* Backdrop — bisa diklik untuk tutup saat tidak loading */}
-      <div
-        onClick={!loading ? onClose : undefined}
-        style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(2px)' }}
-      />
-
-      {/* Modal */}
-      <div style={{ position: 'relative', zIndex: zIndex.raised, width: '100%', maxWidth: 760, maxHeight: '88vh', display: 'flex', flexDirection: 'column', background: 'var(--c-surface)', borderRadius: 'var(--r-lg) var(--r-lg) 0 0', boxShadow: 'var(--sh-lg)' }}>
-
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'var(--s4) var(--s5)', borderBottom: '1px solid var(--c-border)', flexShrink: 0 }}>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 'var(--t-lg)', color: 'var(--c-t1)' }}>Preview Import</div>
-            <div style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 2 }}>
-              {rows.length} baris terbaca · NOP sudah ada akan diperbarui jika ada perubahan
-            </div>
-          </div>
-          {/* X selalu bisa diklik — saat loading hanya tutup modal, tidak batalkan import */}
-          <button
-            onClick={onClose}
-            aria-label="Tutup pratinjau impor"
-            title={loading ? 'Tutup preview (import tetap berjalan)' : 'Tutup'}
-            style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--c-t3)', borderRadius: 'var(--r-md)' }}
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        {/* Stat Summary */}
-        <div style={{ display: 'flex', gap: 'var(--s3)', padding: 'var(--s4) var(--s5)', borderBottom: '1px solid var(--c-border)', flexShrink: 0, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s2)', padding: 'var(--s2) var(--s3)', borderRadius: 'var(--r-md)', background: 'var(--c-ok-soft)', border: '1px solid var(--c-ok)' }}>
-            <CheckCircle size={14} style={{ color: 'var(--c-ok)' }} />
-            <span style={{ fontSize: 'var(--t-sm)', fontWeight: 700, color: 'var(--c-ok)' }}>{valid.length} valid</span>
-          </div>
-          {invalid.length > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s2)', padding: 'var(--s2) var(--s3)', borderRadius: 'var(--r-md)', background: 'var(--c-err-soft)', border: '1px solid var(--c-err)' }}>
-              <AlertTriangle size={14} style={{ color: 'var(--c-err)' }} />
-              <span style={{ fontSize: 'var(--t-sm)', fontWeight: 700, color: 'var(--c-err)' }}>{invalid.length} error</span>
-            </div>
-          )}
-        </div>
-
-        {/* Table */}
-        <div style={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
-          <table className="dhkp-table" style={{ minWidth: 600 }}>
-            <thead>
-              <tr>
-                <th style={{ width: 44 }}>No</th>
-                <th style={{ minWidth: 160 }}>Nama WP</th>
-                <th style={{ minWidth: 140 }}>NOP</th>
-                <th style={{ minWidth: 100 }}>Pajak</th>
-                <th style={{ minWidth: 70 }}>Status</th>
-                <th style={{ minWidth: 160 }}>Keterangan</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((item, i) => {
-                const ok = item.errors.length === 0;
-                return (
-                  <tr key={i} style={{ background: ok ? undefined : 'var(--c-err-soft)' }}>
-                    <td style={{ textAlign: 'center', color: 'var(--c-t4)' }}>{i + 1}</td>
-                    <td style={{ fontWeight: ok ? 400 : 600, color: ok ? 'var(--c-t2)' : 'var(--c-err)' }}>
-                      {item.row.namaWajibPajak || '—'}
-                    </td>
-                    <td style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)' }}>
-                      {maskNOP(item.row.nop)}
-                    </td>
-                    <td style={{ fontSize: 'var(--t-xs)', textAlign: 'right' }}>
-                      {item.row.pajakTerhutang ? item.row.pajakTerhutang.toLocaleString('id-ID') : '0'}
-                    </td>
-                    <td>
-                      {item.row.statusLunas
-                        ? <span className="badge badge-ok">Lunas</span>
-                        : <span className="badge badge-default">Belum</span>
-                      }
-                    </td>
-                    <td style={{ fontSize: 'var(--t-xs)', color: ok ? 'var(--c-ok)' : 'var(--c-err)' }}>
-                      {ok
-                        ? <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><CheckCircle size={12} /> Siap diproses</span>
-                        : item.errors.join(' · ')
-                      }
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Footer */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--s2)', padding: 'var(--s4) var(--s5)', borderTop: '1px solid var(--c-border)', flexShrink: 0 }}>
-          <button
-            className="btn btn-ghost"
-            onClick={onClose}
-            disabled={loading}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)' }}
-          >
-            <XCircle size={14} /> Batal
-          </button>
-          <button
-            className="btn btn-primary"
-            onClick={onConfirm}
-            disabled={loading || valid.length === 0}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)' }}
-          >
-            <CheckCircle size={14} />
-            {loading ? 'Memproses...' : `Proses ${valid.length} Data`}
-          </button>
-        </div>
+    <Modal open onClose={onClose} title={`Pratinjau Impor — ${tahunan.join(', ')}`} size="full">
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--s2)', marginBottom: 'var(--s3)' }}>
+        {URUTAN.map((a) => (
+          <span key={a} className={`badge ${AKSI[a].badge}`}>{jumlah(a)} {AKSI[a].label.toLowerCase()}</span>
+        ))}
       </div>
-    </div>
+      <p style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginBottom: 'var(--s3)' }}>
+        Kolom yang terbaca: {plan.columns.map((c) => FIELD_LABELS[c]).join(', ')}. Kolom lain tidak diubah.
+      </p>
+
+      <div style={{ overflowX: 'auto' }}>
+        <table className="dhkp-table" style={{ minWidth: 560 }}>
+          <thead>
+            <tr>
+              <th style={{ width: 56 }}>Baris</th>
+              <th style={{ minWidth: 160 }}>Nama WP</th>
+              <th style={{ minWidth: 120 }}>NOP</th>
+              <th style={{ width: 90 }}>Aksi</th>
+              <th style={{ minWidth: 200 }}>Rincian</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={`${r.tahun}-${r.line}`} style={{ background: r.action === 'error' ? 'var(--c-err-soft)' : undefined }}>
+                <td style={{ textAlign: 'center', color: 'var(--c-t3)' }}>{r.line}</td>
+                <td>{r.nama || '—'}</td>
+                <td style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)' }}>{maskNOP(r.nop)}</td>
+                <td><span className={`badge ${AKSI[r.action].badge}`}>{AKSI[r.action].label}</span></td>
+                <td style={{ fontSize: 'var(--t-xs)', whiteSpace: 'normal', color: r.action === 'error' ? 'var(--c-err)' : 'var(--c-t2)' }}>
+                  <Rincian row={r} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {plan.rows.length > MAX_ROWS && (
+        <p style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 'var(--s2)' }}>
+          Menampilkan {MAX_ROWS} dari {plan.rows.length} baris (yang ditolak dan diubah didahulukan).
+        </p>
+      )}
+
+      <div className="flex gap-3" style={{ marginTop: 'var(--s4)' }}>
+        <Button variant="ghost" className="flex-1" onClick={onClose}>
+          <XCircle size={15} /> Batal
+        </Button>
+        <Button variant="primary" className="flex-1" onClick={onConfirm} disabled={akanDisimpan === 0}>
+          <CheckCircle size={15} /> Simpan {akanDisimpan} Data
+        </Button>
+      </div>
+    </Modal>
   );
 }

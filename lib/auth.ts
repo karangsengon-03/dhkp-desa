@@ -16,9 +16,6 @@
 import {
   signInWithEmailAndPassword,
   signOut,
-  updatePassword,
-  EmailAuthProvider,
-  reauthenticateWithCredential,
   browserLocalPersistence,
   setPersistence,
 } from 'firebase/auth';
@@ -66,14 +63,6 @@ export async function logout() {
   return signOut(auth);
 }
 
-export async function changePassword(currentPassword: string, newPassword: string) {
-  const user = auth.currentUser;
-  if (!user || !user.email) throw new Error('Tidak ada user yang login');
-  const credential = EmailAuthProvider.credential(user.email, currentPassword);
-  await reauthenticateWithCredential(user, credential);
-  return updatePassword(user, newPassword);
-}
-
 /**
  * Simpan kredensial ke localStorage untuk fitur "Ingat email & kata sandi".
  * Apps ini adalah internal tool admin desa — tidak ada data sensitif warga di sini.
@@ -93,22 +82,4 @@ export function getSavedCredentials(): { email: string; password: string; displa
 export function saveCredentials(email: string, password: string, displayName: string): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem('dhkp_saved_user', JSON.stringify({ email, password, displayName }));
-}
-
-// Alias backward-compat untuk komponen yang masih pakai nama lama
-export const getSavedUser = getSavedCredentials;
-
-export function saveUser(email: string, displayName: string): void {
-  if (typeof window === 'undefined') return;
-  const existing = getSavedCredentials();
-  localStorage.setItem('dhkp_saved_user', JSON.stringify({
-    email,
-    password:    existing?.password ?? '',
-    displayName,
-  }));
-}
-
-export function clearSavedUser(): void {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem('dhkp_saved_user');
 }

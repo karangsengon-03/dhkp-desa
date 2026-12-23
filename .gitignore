@@ -46,3 +46,6 @@ next-env.d.ts
 # Script deploy lokal — tidak perlu di-track Git
 deploy.bat
 deploy.sh
+
+# emulator
+*-debug.log

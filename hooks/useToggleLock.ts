@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { useAuth } from './useAuth';
 import { useGlobalLock } from './useGlobalLock';
 import { setGlobalLock } from '@/lib/firestore';
+import { savedMessage } from '@/lib/write';
 import { useToast } from '@/components/ui/Toast';
 
 interface UseToggleLockReturn {
@@ -21,7 +22,7 @@ interface UseToggleLockReturn {
   lockedBy?:    string;
   lockedAt?:    { seconds: number; nanoseconds: number };
   loading:      boolean;
-  /** Toggle langsung tanpa konfirmasi — dipakai di Header */
+  /** Minta konfirmasi lalu ubah status kunci */
   toggleLock:   () => Promise<void>;
 }
 
@@ -36,11 +37,11 @@ export function useToggleLock(): UseToggleLockReturn {
     setLoading(true);
     try {
       const next = !lock.isLocked;
-      await setGlobalLock(next, user.email);
-      showToast(
-        next ? 'Data berhasil dikunci' : 'Kunci data berhasil dibuka',
-        'success',
-      );
+      if (!window.confirm(next
+        ? 'Kunci data? Semua petugas tidak bisa menambah, mengubah, atau menghapus sampai kunci dibuka.'
+        : 'Buka kunci data? Data bisa diubah lagi oleh semua petugas.')) return;
+      const status = await setGlobalLock(next);
+      showToast(savedMessage(status, next ? 'Data berhasil dikunci' : 'Kunci data berhasil dibuka'), 'success');
     } catch {
       showToast('Gagal mengubah status kunci', 'danger');
     } finally {

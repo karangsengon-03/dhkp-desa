@@ -1,14 +1,16 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { Plus, Search, Users, CheckCircle, XCircle, ChevronLeft, ChevronRight, CheckCheck, X } from 'lucide-react';
+import { useState, useMemo, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Plus, Search, Users, CheckCircle, XCircle, ChevronLeft, ChevronRight, CheckCheck, Copy, X } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/Button';
 import { useDHKP } from '@/hooks/useDHKP';
 import { useGlobalLock } from '@/hooks/useGlobalLock';
-import { useAuth } from '@/hooks/useAuth';
-import { deleteRecord } from '@/lib/firestore';
-import { logChange } from '@/lib/changelog';
+import { deleteRecord, copyYear, PartialWriteError } from '@/lib/firestore';
+import { savedMessage } from '@/lib/write';
+import { tahunList } from '@/lib/years';
+import { LoadError } from '@/components/ui/LoadError';
 import { DHKPRecord } from '@/types';
 import { LockBanner } from '@/components/dhkp/LockBanner';
 import { RecordTable } from '@/components/dhkp/RecordTable';
@@ -19,17 +21,28 @@ import { useToast } from '@/components/ui/Toast';
 import { ColumnToggle, useVisibleCols } from '@/components/dhkp/ColumnToggle';
 
 const CURRENT_YEAR = new Date().getFullYear();
-const TAHUN_LIST = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
+const TAHUN_LIST = tahunList();
 const PAGE_SIZE = 20;
 
 type FilterStatus = 'semua' | 'lunas' | 'belum';
 
 export default function DataPage() {
-  const { user } = useAuth();
+  // useSearchParams membutuhkan batas Suspense
+  return (
+    <Suspense>
+      <DataPageContent />
+    </Suspense>
+  );
+}
+
+function DataPageContent() {
   const { showToast } = useToast();
+  // Tautan "Lihat Detail" dari peta blok membawa ?nop=
+  const nopParam = useSearchParams().get('nop');
 
   const [tahun, setTahun] = useState(CURRENT_YEAR);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(nopParam ?? '');
+  const [copying, setCopying] = useState(false);
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('semua');
   const [currentPage, setCurrentPage] = useState(1);
   const { visible, toggle: toggleCol, showAll: showAllCols } = useVisibleCols();
@@ -44,7 +57,7 @@ export default function DataPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
 
-  const { records, loading } = useDHKP(tahun);
+  const { records, loading, error, retry } = useDHKP(tahun);
   const lock = useGlobalLock();
   const isLocked = lock.isLocked;
 
@@ -82,8 +95,6 @@ export default function DataPage() {
     return filtered.slice(0, endIdx).reduce((s, r) => s + r.pajakTerhutang, 0);
   }, [filtered, safePage]);
 
-  const maxNomor    = records.length > 0 ? Math.max(...records.map(r => r.nomor || 0)) : 0;
-  const currentUser = user?.email ?? 'Unknown';
 
   function handleFilterChange(f: FilterStatus) { setFilterStatus(f); setCurrentPage(1); }
   function handleSearchChange(v: string) { setSearch(v); setCurrentPage(1); }
@@ -139,23 +150,34 @@ export default function DataPage() {
     if (!deleteTarget) return;
     setDeleteLoading(true);
     try {
-      // Catat audit trail SEBELUM menghapus, agar data masih bisa direferensi
-      await logChange(
-        deleteTarget.id,
-        tahun,
-        deleteTarget.namaWajibPajak,
-        currentUser,
-        'Hapus Data',
-        deleteTarget.namaWajibPajak,
-        'DATA DIHAPUS'
-      );
-      await deleteRecord(tahun, deleteTarget.id);
-      showToast(`Data berhasil dihapus`, 'success');
+      const status = await deleteRecord(tahun, deleteTarget);
+      showToast(savedMessage(status, 'Data berhasil dihapus'), 'success');
       setDeleteTarget(null);
     } catch {
       showToast('Gagal menghapus data', 'danger');
     } finally {
       setDeleteLoading(false);
+    }
+  }
+
+  async function handleCopyYear() {
+    const dari = tahun - 1;
+    if (!window.confirm(
+      `Salin daftar wajib pajak tahun ${dari} ke tahun ${tahun}?\n\nStatus lunas, tanggal bayar, dan perubahan pajak dikosongkan.`,
+    )) return;
+    setCopying(true);
+    try {
+      const { done, status } = await copyYear(dari, tahun);
+      showToast(savedMessage(status, `${done} data disalin ke tahun ${tahun}`), 'success');
+    } catch (err) {
+      showToast(
+        err instanceof PartialWriteError
+          ? `Hanya ${err.done} data tersalin. Hubungi pengelola aplikasi sebelum mengulang.`
+          : err instanceof Error && !('code' in err) ? err.message : 'Gagal menyalin data',
+        'danger',
+      );
+    } finally {
+      setCopying(false);
     }
   }
 
@@ -178,7 +200,7 @@ export default function DataPage() {
         </label>
         <select
           className="input-field"
-          style={{ width: 90, height: 40, flexShrink: 0, boxSizing: 'border-box' }}
+          style={{ width: 90, height: 'var(--touch)', flexShrink: 0, boxSizing: 'border-box' }}
           value={tahun}
           onChange={e => handleTahunChangeWithReset(Number(e.target.value))}
         >
@@ -193,7 +215,7 @@ export default function DataPage() {
           disabled={isLocked}
           style={{
             display: 'flex', alignItems: 'center', gap: 6,
-            height: 40, padding: '0 20px', flexShrink: 0,
+            height: 'var(--touch)', padding: '0 20px', flexShrink: 0,
             background: 'var(--c-navy)', color: 'var(--c-inv)',
             border: 'none', borderRadius: 'var(--r-md)',
             fontSize: 14, fontWeight: 600, cursor: isLocked ? 'not-allowed' : 'pointer',
@@ -213,7 +235,7 @@ export default function DataPage() {
             disabled={isLocked || jumlahBelum === 0}
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
-              height: 40, padding: '0 16px',
+              height: 'var(--touch)', padding: '0 16px',
               background: 'var(--c-surface)', color: 'var(--c-navy)',
               border: '1.5px solid var(--c-navy)', borderRadius: 'var(--r-md)',
               fontSize: 13, fontWeight: 600,
@@ -240,7 +262,7 @@ export default function DataPage() {
               disabled={selectedIds.size === 0}
               style={{
                 display: 'flex', alignItems: 'center', gap: 4,
-                height: 36, padding: '0 12px',
+                height: 'var(--touch)', padding: '0 12px',
                 background: 'var(--c-navy)', color: 'var(--c-inv)',
                 border: 'none', borderRadius: 'var(--r-sm)',
                 fontSize: 12, fontWeight: 700,
@@ -254,7 +276,7 @@ export default function DataPage() {
               onClick={handleToggleSelectionMode}
               aria-label="Batal pilih"
               style={{
-                width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                width: 'var(--touch)', height: 'var(--touch)', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: 'transparent', color: 'var(--c-navy)',
                 border: '1px solid var(--c-navy)', borderRadius: 'var(--r-sm)', cursor: 'pointer',
               }}
@@ -298,7 +320,8 @@ export default function DataPage() {
           style={{ color: 'var(--c-t4)' }}
         />
         <input
-          className="input-field pl-9"
+          className="input-field"
+          style={{ paddingLeft: 36 }}
           placeholder="Cari nama wajib pajak, NOP, atau nomor induk…"
           value={search}
           onChange={e => handleSearchChange(e.target.value)}
@@ -306,20 +329,22 @@ export default function DataPage() {
       </div>
 
       {/* Table atau skeleton */}
-      {loading ? (
+      {error ? (
+        <LoadError error={error} onRetry={retry} />
+      ) : loading ? (
         <TableSkeleton />
-      ) : filtered.length === 0 ? (
-        <EmptyState tahun={tahun} isLocked={isLocked} onAdd={handleOpenAdd} />
+      ) : records.length === 0 ? (
+        <EmptyState
+          tahun={tahun} isLocked={isLocked} onAdd={handleOpenAdd}
+          onCopy={handleCopyYear} copying={copying}
+        />
       ) : (
         <RecordTable
           records={pageRecords}
           tahun={tahun}
           lock={lock}
-          currentUser={currentUser}
           onEdit={handleOpenEdit}
           onDelete={handleOpenDelete}
-          currentPage={safePage}
-          pageSize={PAGE_SIZE}
           totalPajakPage={totalPajakPage}
           totalPajakAll={totalPajakAll}
           visible={visible}
@@ -374,10 +399,8 @@ export default function DataPage() {
         open={modalOpen}
         tahun={tahun}
         editRecord={editRecord}
-        maxNomor={maxNomor}
-        currentUser={currentUser}
+        records={records}
         onClose={handleCloseModal}
-        onSaved={handleCloseModal}
       />
       <DeleteConfirmModal
         open={deleteTarget !== null}
@@ -392,7 +415,6 @@ export default function DataPage() {
         records={records}
         manualSelectedIds={selectedIds}
         tahun={tahun}
-        currentUser={currentUser}
         onDone={handleBulkMarkDone}
       />
     </AppShell>
@@ -410,7 +432,7 @@ function FilterBadge({ label, value, icon, color, bg, active, onClick }: {
       onClick={onClick}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 4,
-        padding: '0 10px', height: 34, borderRadius: 'var(--r-full)',
+        padding: '0 10px', height: 'var(--touch)', borderRadius: 'var(--r-full)',
         background: active ? color : bg,
         color: active ? 'var(--c-inv)' : color,
         border: `1.5px solid ${color}`,
@@ -434,7 +456,7 @@ function PaginBtn({ onClick, disabled, active, label }: {
       onClick={onClick}
       disabled={disabled}
       style={{
-        minWidth: 36, height: 36,
+        minWidth: 44, height: 'var(--touch)',
         padding: '0 8px',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         background: active ? 'var(--c-navy)' : 'var(--c-surface-2)',
@@ -484,8 +506,8 @@ function TableSkeleton() {
   );
 }
 
-function EmptyState({ tahun, isLocked, onAdd }: {
-  tahun: number; isLocked: boolean; onAdd: () => void;
+function EmptyState({ tahun, isLocked, onAdd, onCopy, copying }: {
+  tahun: number; isLocked: boolean; onAdd: () => void; onCopy: () => void; copying: boolean;
 }) {
   return (
     <div className="flex flex-col items-center justify-center py-20 gap-4">
@@ -504,9 +526,14 @@ function EmptyState({ tahun, isLocked, onAdd }: {
         </p>
       </div>
       {!isLocked && (
-        <Button variant="primary" size="sm" onClick={onAdd}>
-          <Plus size={15} /> Tambah Data Pertama
-        </Button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
+          <Button variant="primary" onClick={onCopy} loading={copying}>
+            <Copy size={15} /> Salin Data Tahun {tahun - 1}
+          </Button>
+          <Button variant="secondary" onClick={onAdd} disabled={copying}>
+            <Plus size={15} /> Tambah Data Pertama
+          </Button>
+        </div>
       )}
     </div>
   );

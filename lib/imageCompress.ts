@@ -87,3 +87,51 @@ export function formatFileSize(kb: number): string {
   if (kb < 1024) return `${kb} KB`;
   return `${(kb / 1024).toFixed(1)} MB`;
 }
+
+/** Satu dokumen Firestore maksimal 1.048.576 byte; sisakan ruang untuk field lain */
+export const MAX_IMAGE_CHARS = 950_000;
+
+const LANGKAH: [maxWidth: number, quality: number][] = [
+  [1500, 0.82], [1500, 0.7], [1200, 0.7], [1000, 0.65], [800, 0.6],
+];
+
+/** Perkecil bertahap sampai data URL pasti muat di Firestore. */
+export async function compressToLimit(file: File, maxChars = MAX_IMAGE_CHARS): Promise<CompressResult> {
+  for (const [maxWidth, quality] of LANGKAH) {
+    const result = await compressImage(file, maxWidth, quality);
+    if (result.dataUrl.length <= maxChars) return result;
+  }
+  throw new Error('Gambar terlalu besar. Potong bagian peta yang diperlukan lalu unggah lagi.');
+}
+
+/**
+ * Perkecil logo (PNG, transparansi dipertahankan). Kedua logo dan informasi
+ * desa disimpan dalam satu dokumen, jadi masing-masing harus kecil.
+ */
+export async function compressLogo(file: File, maxSide = 320, maxChars = 200_000): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('Gagal memuat gambar logo.'));
+      img.src = url;
+    });
+    let side = maxSide;
+    while (side >= 80) {
+      const scale = Math.min(1, side / Math.max(img.width || side, img.height || side));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round((img.width || side) * scale));
+      canvas.height = Math.max(1, Math.round((img.height || side) * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas tidak didukung browser ini.');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/png');
+      if (dataUrl.length <= maxChars) return dataUrl;
+      side = Math.round(side * 0.75);
+    }
+    throw new Error('Logo terlalu rumit untuk diperkecil. Gunakan gambar yang lebih sederhana.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

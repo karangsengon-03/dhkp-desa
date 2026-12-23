@@ -8,13 +8,17 @@ import { usePetaBlokList } from '@/hooks/usePetaBlok';
 import { useAuth } from '@/hooks/useAuth';
 import { useGlobalLock } from '@/hooks/useGlobalLock';
 import { useToast } from '@/components/ui/Toast';
-import { addPetaBlok, updatePetaBlok, deletePetaBlok } from '@/lib/firestore';
+import { addPetaBlok, renamePetaBlok, setPetaBlokLock, deletePetaBlok } from '@/lib/firestore';
+import { savedMessage } from '@/lib/write';
+import { LoadError } from '@/components/ui/LoadError';
+import { LockBanner } from '@/components/dhkp/LockBanner';
+import { PetaBlok } from '@/types';
 import { ROUTE } from '@/lib/routes';
 import { Modal } from '@/components/ui/Modal';
 
 export default function PetaBlokPage() {
   const router          = useRouter();
-  const { bloks, loading } = usePetaBlokList();
+  const { bloks, loading, error, retry } = usePetaBlokList();
   const { user }        = useAuth();
   const globalLock      = useGlobalLock();
   const { showToast }   = useToast();
@@ -33,8 +37,8 @@ export default function PetaBlokPage() {
     if (!namaBlok.trim()) return;
     setSaving(true);
     try {
-      const id = await addPetaBlok(namaBlok.trim(), userName);
-      showToast('Blok berhasil ditambahkan.', 'success');
+      const { id, status } = await addPetaBlok(namaBlok.trim(), userName);
+      showToast(savedMessage(status, 'Blok berhasil ditambahkan'), 'success');
       setShowAdd(false);
       setNamaBlok('');
       router.push(ROUTE.petaBlokDetail(id));
@@ -46,11 +50,12 @@ export default function PetaBlokPage() {
   }
 
   async function handleRename() {
-    if (!editId || !editNama.trim()) return;
+    const blok = bloks.find((b) => b.id === editId);
+    if (!blok || !editNama.trim()) return;
     setSaving(true);
     try {
-      await updatePetaBlok(editId, { nama: editNama.trim() });
-      showToast('Nama blok diperbarui.', 'success');
+      const status = await renamePetaBlok(blok, editNama.trim());
+      showToast(savedMessage(status, 'Nama blok diperbarui'), 'success');
       setEditId(null);
     } catch {
       showToast('Gagal memperbarui nama.', 'danger');
@@ -59,23 +64,23 @@ export default function PetaBlokPage() {
     }
   }
 
-  async function handleDelete(id: string, nama: string) {
-    if (!window.confirm(`Hapus blok "${nama}" beserta semua pin dan gambarnya? Aksi ini tidak bisa dibatalkan.`)) return;
-    setDeletingId(id);
+  async function handleDelete(blok: PetaBlok) {
+    if (!window.confirm(`Hapus blok "${blok.nama}" beserta semua pin dan gambarnya? Aksi ini tidak bisa dibatalkan.`)) return;
+    setDeletingId(blok.id);
     try {
-      await deletePetaBlok(id);
-      showToast(`Blok "${nama}" dihapus.`, 'success');
+      const status = await deletePetaBlok(blok);
+      showToast(savedMessage(status, `Blok "${blok.nama}" dihapus`), 'success');
     } catch {
-      showToast('Gagal menghapus blok.', 'danger');
+      showToast('Gagal menghapus blok. Periksa koneksi dan status kunci.', 'danger');
     } finally {
       setDeletingId(null);
     }
   }
 
-  async function handleToggleLock(id: string, current: boolean) {
+  async function handleToggleLock(blok: PetaBlok) {
     try {
-      await updatePetaBlok(id, { isLocked: !current });
-      showToast(current ? 'Blok dibuka untuk edit.' : 'Blok dikunci.', 'success');
+      const status = await setPetaBlokLock(blok, !blok.isLocked);
+      showToast(savedMessage(status, blok.isLocked ? 'Blok dibuka untuk edit' : 'Blok dikunci'), 'success');
     } catch {
       showToast('Gagal mengubah status kunci.', 'danger');
     }
@@ -83,6 +88,7 @@ export default function PetaBlokPage() {
 
   return (
     <AppShell>
+      <LockBanner lock={globalLock} />
       <div>
 
         {/* Page header */}
@@ -101,7 +107,7 @@ export default function PetaBlokPage() {
               onClick={() => setShowAdd(true)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 8,
-                height: 44, padding: '0 20px', borderRadius: 'var(--r-sm)',
+                height: 'var(--touch)', padding: '0 20px', borderRadius: 'var(--r-sm)',
                 background: 'var(--c-navy)', border: 'none',
                 color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: 'pointer',
               }}
@@ -113,7 +119,9 @@ export default function PetaBlokPage() {
         </div>
 
         {/* List */}
-        {loading ? (
+        {error ? (
+          <LoadError error={error} onRetry={retry} />
+        ) : loading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {[1, 2, 3].map((i) => (
               <div key={i} className="skeleton" style={{ height: 80, borderRadius: 12 }} />
@@ -153,7 +161,7 @@ export default function PetaBlokPage() {
                   }}
                 >
                   <div style={{
-                    width: 44, height: 44, borderRadius: 10, flexShrink: 0,
+                    width: 44, height: 'var(--touch)', borderRadius: 10, flexShrink: 0,
                     background: blok.hasImage ? 'var(--c-navy-soft)' : 'var(--c-surface-2)',
                     border: '1px solid var(--c-border)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -178,10 +186,10 @@ export default function PetaBlokPage() {
                     display: 'flex', gap: 0,
                     borderTop: '1px solid var(--c-border)',
                   }}>
-                    <button
+                    {!blok.isLocked && <button
                       onClick={() => { setEditId(blok.id); setEditNama(blok.nama); }}
                       style={{
-                        flex: 1, height: 40, border: 'none',
+                        flex: 1, height: 'var(--touch)', border: 'none',
                         background: 'transparent', cursor: 'pointer',
                         color: 'var(--c-t3)', fontSize: 13, fontWeight: 600,
                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -189,11 +197,11 @@ export default function PetaBlokPage() {
                       }}
                     >
                       <Edit2 size={13} /> Ubah Nama
-                    </button>
+                    </button>}
                     <button
-                      onClick={() => handleToggleLock(blok.id, blok.isLocked)}
+                      onClick={() => handleToggleLock(blok)}
                       style={{
-                        flex: 1, height: 40, border: 'none',
+                        flex: 1, height: 'var(--touch)', border: 'none',
                         background: 'transparent', cursor: 'pointer',
                         color: blok.isLocked ? 'var(--c-ok)' : 'var(--c-t3)',
                         fontSize: 13, fontWeight: 600,
@@ -203,18 +211,18 @@ export default function PetaBlokPage() {
                     >
                       {blok.isLocked ? <><Unlock size={13} /> Buka Kunci</> : <><Lock size={13} /> Kunci Blok</>}
                     </button>
-                    <button
-                      onClick={() => handleDelete(blok.id, blok.nama)}
+                    {!blok.isLocked && <button
+                      onClick={() => handleDelete(blok)}
                       disabled={deletingId === blok.id}
                       style={{
-                        flex: 1, height: 40, border: 'none',
+                        flex: 1, height: 'var(--touch)', border: 'none',
                         background: 'transparent', cursor: 'pointer',
                         color: 'var(--c-err)', fontSize: 13, fontWeight: 600,
                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                       }}
                     >
                       <Trash2 size={13} /> Hapus
-                    </button>
+                    </button>}
                   </div>
                 )}
               </div>
@@ -233,12 +241,13 @@ export default function PetaBlokPage() {
             <input
               type="text"
               autoFocus
+              aria-label="Nama blok"
               placeholder="Misal: Blok I, Blok Utara, Blok Sawah..."
               value={namaBlok}
               onChange={(e) => setNamaBlok(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); }}
               style={{
-                width: '100%', height: 44, padding: '0 12px',
+                width: '100%', height: 'var(--touch)', padding: '0 12px',
                 fontSize: 15, border: '1px solid var(--c-border)',
                 borderRadius: 8, background: 'var(--c-surface-2)',
                 color: 'var(--c-t1)', boxSizing: 'border-box',
@@ -248,7 +257,7 @@ export default function PetaBlokPage() {
               <button
                 onClick={() => { setShowAdd(false); setNamaBlok(''); }}
                 style={{
-                  flex: 1, height: 44, borderRadius: 'var(--r-sm)',
+                  flex: 1, height: 'var(--touch)', borderRadius: 'var(--r-sm)',
                   background: 'var(--c-surface-2)', border: '1px solid var(--c-border)',
                   color: 'var(--c-t2)', fontSize: 14, fontWeight: 600, cursor: 'pointer',
                 }}
@@ -259,7 +268,7 @@ export default function PetaBlokPage() {
                 onClick={handleAdd}
                 disabled={saving || !namaBlok.trim()}
                 style={{
-                  flex: 2, height: 44, borderRadius: 'var(--r-sm)',
+                  flex: 2, height: 'var(--touch)', borderRadius: 'var(--r-sm)',
                   background: 'var(--c-navy)', border: 'none',
                   color: 'var(--c-inv)', fontSize: 14, fontWeight: 700,
                   cursor: saving || !namaBlok.trim() ? 'not-allowed' : 'pointer',
@@ -283,19 +292,20 @@ export default function PetaBlokPage() {
             <input
               type="text"
               autoFocus
+              aria-label="Nama blok"
               value={editNama}
               onChange={(e) => setEditNama(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleRename(); }}
               style={{
-                width: '100%', height: 44, padding: '0 12px',
+                width: '100%', height: 'var(--touch)', padding: '0 12px',
                 fontSize: 15, border: '1px solid var(--c-border)',
                 borderRadius: 8, background: 'var(--c-surface-2)',
                 color: 'var(--c-t1)', boxSizing: 'border-box',
               }}
             />
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-              <button onClick={() => setEditId(null)} style={{ flex: 1, height: 44, borderRadius: 'var(--r-sm)', background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
-              <button onClick={handleRename} disabled={saving || !editNama.trim()} style={{ flex: 2, height: 44, borderRadius: 'var(--r-sm)', background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
+              <button onClick={() => setEditId(null)} style={{ flex: 1, height: 'var(--touch)', borderRadius: 'var(--r-sm)', background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
+              <button onClick={handleRename} disabled={saving || !editNama.trim()} style={{ flex: 2, height: 'var(--touch)', borderRadius: 'var(--r-sm)', background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
                 {saving ? 'Menyimpan...' : 'Simpan'}
               </button>
             </div>

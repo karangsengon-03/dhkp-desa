@@ -3,7 +3,7 @@
 /**
  * PrintDHKP
  * Template cetak dokumen DHKP mirip format pemda asli.
- * Landscape A4, font Courier New, 20 baris/halaman.
+ * Landscape A4, font Courier New, maksimal 20 baris/halaman (lihat lib/printLayout).
  * Dipanggil dari app/rekap/page.tsx saat mode cetak DHKP.
  *
  * Struktur komponen (tidak dipecah karena semua JSX adalah template cetak statis):
@@ -19,8 +19,7 @@
 
 import { DHKPRecord, AppInfo } from '@/types';
 import { formatTanggalPendek } from '@/lib/format';
-
-const PAGE_SIZE = 20;
+import { paginate, PRINT_COLUMNS as COL } from '@/lib/printLayout';
 
 interface PrintDHKPProps {
   records: DHKPRecord[];
@@ -41,10 +40,7 @@ function fmtPerubahan(n: number | undefined | null) {
 }
 
 export function PrintDHKP({ records, appInfo, tahun }: PrintDHKPProps) {
-  const pages: DHKPRecord[][] = [];
-  for (let i = 0; i < records.length; i += PAGE_SIZE) {
-    pages.push(records.slice(i, i + PAGE_SIZE));
-  }
+  const pages = paginate(records);
   const totalPages = pages.length;
   const totalPajakGlobal = records.reduce((s, r) => s + (r.pajakTerhutang || 0), 0);
 
@@ -62,6 +58,8 @@ export function PrintDHKP({ records, appInfo, tahun }: PrintDHKPProps) {
             font-size: 8pt;
             color: #000;
           }
+
+          body { font-size: 8pt !important; line-height: 1.35 !important; }
 
           @page { size: A4 landscape; margin: 8mm 8mm 8mm 8mm; }
 
@@ -122,6 +120,7 @@ export function PrintDHKP({ records, appInfo, tahun }: PrintDHKPProps) {
           /* Tabel utama */
           .dhkp-tbl {
             width: 100%;
+            table-layout: fixed;
             border-collapse: collapse;
             font-size: 7pt;
           }
@@ -129,7 +128,9 @@ export function PrintDHKP({ records, appInfo, tahun }: PrintDHKPProps) {
             border: 1px solid #333;
             padding: 1.5px 3px;
             vertical-align: middle;
+            overflow-wrap: anywhere;
           }
+          .dhkp-tbl tr { break-inside: avoid; }
           .dhkp-tbl thead th {
             background: #d8d8d8 !important;
             -webkit-print-color-adjust: exact;
@@ -180,16 +181,13 @@ export function PrintDHKP({ records, appInfo, tahun }: PrintDHKPProps) {
         }
       `}</style>
 
-      {pages.map((pageRecords, pageIdx) => {
-        const globalOffset = pageIdx * PAGE_SIZE;
+      {pages.map(({ records: pageRecords, emptyRows }, pageIdx) => {
+        const globalOffset = pages.slice(0, pageIdx).reduce((n, p) => n + p.records.length, 0);
         const totalPajakPage = pageRecords.reduce((s, r) => s + (r.pajakTerhutang || 0), 0);
         const totalPajakCumul = records
           .slice(0, globalOffset + pageRecords.length)
           .reduce((s, r) => s + (r.pajakTerhutang || 0), 0);
         const isLastPage = pageIdx === totalPages - 1;
-
-        // Isi baris kosong agar tabel selalu 20 baris
-        const emptyRows = PAGE_SIZE - pageRecords.length;
 
         return (
           <div key={pageIdx} className="dhkp-page">
@@ -266,28 +264,31 @@ export function PrintDHKP({ records, appInfo, tahun }: PrintDHKPProps) {
 
             {/* Tabel */}
             <table className="dhkp-tbl">
+              <colgroup>
+                {Object.entries(COL).map(([key, width]) => <col key={key} style={{ width: `${width}%` }} />)}
+              </colgroup>
               <thead>
                 <tr>
-                  <th rowSpan={2} style={{ width: 24 }}>NO.</th>
-                  <th rowSpan={2} style={{ width: 88 }}>NOP</th>
-                  <th rowSpan={2} style={{ width: 52 }}>NO.<br/>INDUK</th>
-                  <th rowSpan={2} style={{ width: 90 }}>NAMA<br/>WAJIB PAJAK</th>
-                  <th rowSpan={2} style={{ width: 90 }}>ALAMAT OBJEK PAJAK /<br/>WAJIB PAJAK</th>
-                  <th rowSpan={2} style={{ width: 62 }}>PAJAK<br/>TERHUTANG</th>
-                  <th rowSpan={2} style={{ width: 56 }}>PERUBAHAN<br/>PAJAK</th>
-                  <th rowSpan={2} style={{ width: 44 }}>TGL<br/>BAYAR</th>
-                  <th colSpan={2} style={{ width: 84 }}>LUAS (m²)</th>
-                  <th rowSpan={2} style={{ width: 56 }}>DIKELOLA<br/>OLEH</th>
+                  <th rowSpan={2}>NO.</th>
+                  <th rowSpan={2}>NOP</th>
+                  <th rowSpan={2}>NO.<br/>INDUK</th>
+                  <th rowSpan={2}>NAMA<br/>WAJIB PAJAK</th>
+                  <th rowSpan={2}>ALAMAT OBJEK PAJAK /<br/>WAJIB PAJAK</th>
+                  <th rowSpan={2}>PAJAK<br/>TERHUTANG</th>
+                  <th rowSpan={2}>PERUBAHAN<br/>PAJAK</th>
+                  <th rowSpan={2}>TGL<br/>BAYAR</th>
+                  <th colSpan={2}>LUAS (m²)</th>
+                  <th rowSpan={2}>DIKELOLA<br/>OLEH</th>
                 </tr>
                 <tr>
-                  <th style={{ width: 42 }}>TANAH</th>
-                  <th style={{ width: 42 }}>BGN</th>
+                  <th>TANAH</th>
+                  <th>BGN</th>
                 </tr>
               </thead>
               <tbody>
                 {pageRecords.map((r, i) => (
                   <tr key={r.id}>
-                    <td className="ctr" style={{ fontSize: '6.5pt' }}>{globalOffset + i + 1}</td>
+                    <td className="ctr" style={{ fontSize: '6.5pt' }}>{r.nomor || globalOffset + i + 1}</td>
                     <td style={{ fontSize: '6.5pt', letterSpacing: '-0.2px' }}>{r.nop || '-'}</td>
                     <td style={{ fontSize: '6.5pt' }}>{r.nomorInduk || '-'}</td>
                     <td style={{ fontSize: '7pt' }}>{r.namaWajibPajak}</td>
@@ -300,10 +301,10 @@ export function PrintDHKP({ records, appInfo, tahun }: PrintDHKPProps) {
                     <td style={{ fontSize: '6.5pt' }}>{r.dikelolaOleh || '-'}</td>
                   </tr>
                 ))}
-                {/* Baris kosong pengisi agar tabel selalu 20 baris */}
+                {/* Baris kosong pengisi agar tabel tetap penuh */}
                 {Array.from({ length: emptyRows }).map((_, ei) => (
                   <tr key={`empty-${ei}`} className="row-empty">
-                    <td className="ctr" style={{ color: '#bbb', fontSize: '6pt' }}>{globalOffset + pageRecords.length + ei + 1}</td>
+                    <td className="ctr" style={{ fontSize: '6pt' }}>&nbsp;</td>
                     <td /><td /><td /><td /><td /><td /><td /><td /><td /><td />
                   </tr>
                 ))}

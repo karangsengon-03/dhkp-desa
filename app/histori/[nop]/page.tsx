@@ -9,11 +9,15 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/ui/Toast';
 import { useGlobalLock } from '@/hooks/useGlobalLock';
 import {
-  upsertHistoriTanah, addHistoriEntri,
+  updateHistoriHeader, setHistoriLock, addHistoriEntri,
   updateHistoriEntri, deleteHistoriEntri, getHistoriTanah,
 } from '@/lib/firestore';
+import { savedMessage } from '@/lib/write';
+import { historiPrintHtml } from '@/lib/printHistori';
+import { LoadError } from '@/components/ui/LoadError';
+import { LockBanner } from '@/components/dhkp/LockBanner';
 import { HistoriEntriForm } from '@/components/histori/HistoriEntriForm';
-import { HistoriEntri, HistoriTanah } from '@/types';
+import { HistoriEntri } from '@/types';
 import { ROUTES } from '@/lib/routes';
 import { zIndex } from '@/tokens';
 
@@ -24,10 +28,10 @@ export default function HistoriDetailPage() {
   const { user } = useAuth();
   const { showToast }    = useToast();
   const globalLock       = useGlobalLock();
-  const { list }         = useHistoriList();
-  const { entri, loading } = useHistoriEntri(nop);
+  const { list, loading: listLoading, error: listError, retry: retryList } = useHistoriList();
+  const { entri, loading, error: entriError, retry: retryEntri } = useHistoriEntri(nop);
 
-  const header = list.find((h) => h.nop === nop) as HistoriTanah | undefined;
+  const header = list.find((h) => h.nop === nop);
 
   const [editHeader, setEditHeader] = useState(false);
   const [headerForm, setHeaderForm] = useState({ nomorLetterC: '', nomorPersil: '', kelasLahan: '' });
@@ -44,8 +48,8 @@ export default function HistoriDetailPage() {
     if (!header) return;
     setSavingHdr(true);
     try {
-      await upsertHistoriTanah({ ...header, ...headerForm, createdBy: userName });
-      showToast('Info tanah diperbarui.', 'success');
+      const status = await updateHistoriHeader(header, headerForm);
+      showToast(savedMessage(status, 'Info tanah diperbarui'), 'success');
       setEditHeader(false);
     } catch { showToast('Gagal menyimpan.', 'danger'); }
     finally { setSavingHdr(false); }
@@ -53,101 +57,61 @@ export default function HistoriDetailPage() {
 
   async function handleToggleLock() {
     if (!header) return;
-    await upsertHistoriTanah({ ...header, isLocked: !isLocked, createdBy: userName });
-    showToast(isLocked ? 'Histori dibuka untuk edit.' : 'Histori dikunci.', 'success');
+    try {
+      const status = await setHistoriLock(header, !isLocked);
+      showToast(savedMessage(status, isLocked ? 'Histori dibuka untuk edit' : 'Histori dikunci'), 'success');
+    } catch {
+      showToast('Gagal mengubah status kunci.', 'danger');
+    }
   }
 
   async function handleAddEntri(data: Omit<HistoriEntri, 'id' | 'createdAt' | 'updatedAt'>) {
-    await addHistoriEntri(nop, data);
-    showToast('Entri berhasil ditambahkan.', 'success');
+    const status = await addHistoriEntri(nop, data);
+    showToast(savedMessage(status, 'Entri berhasil ditambahkan'), 'success');
   }
 
   async function handleEditEntri(data: Omit<HistoriEntri, 'id' | 'createdAt' | 'updatedAt'>) {
     if (!editEntri) return;
-    await updateHistoriEntri(nop, editEntri.id, data);
-    showToast('Entri diperbarui.', 'success');
+    const status = await updateHistoriEntri(nop, editEntri, data);
+    showToast(savedMessage(status, 'Entri diperbarui'), 'success');
   }
 
   async function handleDeleteEntri() {
     if (!editEntri) return;
-    await deleteHistoriEntri(nop, editEntri.id);
-    showToast('Entri dihapus.', 'success');
+    const status = await deleteHistoriEntri(nop, editEntri);
+    showToast(savedMessage(status, 'Entri dihapus'), 'success');
   }
 
   async function handlePrint() {
+    // Jendela dibuka sebelum await agar tidak dianggap popup dan diblokir
+    const w = window.open('', '_blank');
+    if (!w) { showToast('Izinkan jendela pop-up untuk mencetak.', 'warning'); return; }
     setPrinting(true);
     try {
       const data = await getHistoriTanah(nop);
-      if (!data) { showToast('Data tidak ditemukan.', 'danger'); return; }
-
-      const { header: h, entri: entries } = data;
-
-      const rows = entries.map((e, i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td>${e.tahunMulai}${e.tahunBerakhir ? ` – ${e.tahunBerakhir}` : ' – sekarang'}</td>
-          <td>${e.namaPemilik}</td>
-          <td>${e.namaPengelola}<br><small style="color:#666">${e.statusPengelola}</small></td>
-          <td>${e.luas.nilai} ${e.luas.satuan === 'm2' ? 'm²' : e.luas.satuan}</td>
-          <td>
-            <strong>${e.peralihan.jenis}</strong>
-            ${e.peralihan.dariNama ? `<br>Dari: ${e.peralihan.dariNama}` : ''}
-            ${e.peralihan.kepadaNama ? `<br>Kepada: ${e.peralihan.kepadaNama}` : ''}
-            ${e.peralihan.catatan ? `<br><em style="color:#555;font-size:12px">${e.peralihan.catatan}</em>` : ''}
-          </td>
-        </tr>`).join('');
-
-      const html = `<!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8">
-<title>Histori Tanah — NOP ${h.nop}</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Times New Roman', serif; font-size: 12pt; color: #000; padding: 20mm 20mm 20mm 25mm; }
-  h1 { font-size: 16pt; text-align: center; margin-bottom: 4px; }
-  h2 { font-size: 12pt; text-align: center; font-weight: normal; margin-bottom: 16px; }
-  .meta { border: 1px solid #000; padding: 10px 14px; margin-bottom: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .meta-item label { font-weight: bold; font-size: 10pt; }
-  .meta-item span  { font-size: 10pt; }
-  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 10pt; }
-  th, td { border: 1px solid #000; padding: 5px 8px; vertical-align: top; }
-  th { background: #e0e0e0; font-weight: bold; text-align: center; }
-  tr:nth-child(even) td { background: #f9f9f9; }
-  .footer { margin-top: 20px; text-align: right; font-size: 10pt; }
-  @media print { body { padding: 0; } @page { margin: 20mm 20mm 20mm 25mm; } }
-</style></head><body>
-  <h1>RIWAYAT KEPEMILIKAN TANAH</h1>
-  <h2>Desa Karang Sengon — Kecamatan Klabang — Kabupaten Bondowoso</h2>
-  <div class="meta">
-    <div class="meta-item"><label>NOP / NOP SPPT</label><br><span>${h.nop}</span></div>
-    <div class="meta-item"><label>Nomor Letter C</label><br><span>${h.nomorLetterC || '-'}</span></div>
-    <div class="meta-item"><label>Nomor Persil</label><br><span>${h.nomorPersil || '-'}</span></div>
-    <div class="meta-item"><label>Kelas Lahan</label><br><span>${h.kelasLahan || '-'}</span></div>
-  </div>
-  <table>
-    <thead>
-      <tr>
-        <th style="width:30px">No.</th>
-        <th style="width:90px">Periode</th>
-        <th>Nama Pemilik</th>
-        <th>Pengelola</th>
-        <th style="width:80px">Luas</th>
-        <th>Peralihan / Keterangan</th>
-      </tr>
-    </thead>
-    <tbody>${rows || '<tr><td colspan="6" style="text-align:center">Belum ada entri.</td></tr>'}</tbody>
-  </table>
-  <div class="footer">
-    Dicetak pada: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
-  </div>
-</body></html>`;
-
-      const w = window.open('', '_blank');
-      if (w) { w.document.write(html); w.document.close(); w.onload = () => w.print(); }
-    } catch { showToast('Gagal mencetak.', 'danger'); }
-    finally { setPrinting(false); }
+      if (!data) { w.close(); showToast('Data tidak ditemukan.', 'danger'); return; }
+      w.document.write(historiPrintHtml(data.header, data.entri));
+      w.document.close();
+      w.focus();
+      w.print();
+    } catch {
+      w.close();
+      showToast('Gagal mencetak.', 'danger');
+    } finally {
+      setPrinting(false);
+    }
   }
 
-  if (!header && list.length > 0) {
+  const loadError = listError ?? entriError;
+  if (loadError) {
+    return (
+      <AppShell>
+        <LoadError error={loadError} onRetry={() => { retryList(); retryEntri(); }} />
+      </AppShell>
+    );
+  }
+
+  if (!header && !listLoading) {
     return (
       <AppShell>
         <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--c-t4)' }}>
@@ -163,11 +127,12 @@ export default function HistoriDetailPage() {
 
   return (
     <AppShell>
+      <LockBanner lock={globalLock} />
       <div style={{ paddingBottom: 60 }}>
 
         {/* Header */}
         <div style={{ padding: '16px 0 12px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <button onClick={() => router.push(ROUTES.histori)} aria-label="Kembali" style={{ width: 40, height: 40, borderRadius: 8, background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <button onClick={() => router.push(ROUTES.histori)} aria-label="Kembali" style={{ width: 'var(--touch)', height: 'var(--touch)', borderRadius: 8, background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <ArrowLeft size={18} />
           </button>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -180,11 +145,11 @@ export default function HistoriDetailPage() {
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={handlePrint} disabled={printing} style={{ height: 40, padding: '0 14px', borderRadius: 8, background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button onClick={handlePrint} disabled={printing} style={{ height: 'var(--touch)', padding: '0 14px', borderRadius: 8, background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Printer size={14} /> {printing ? 'Mencetak...' : 'Cetak'}
             </button>
             {!isGlobalLocked && (
-              <button onClick={handleToggleLock} style={{ height: 40, padding: '0 14px', borderRadius: 8, background: isLocked ? 'var(--c-ok-soft)' : 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: isLocked ? 'var(--c-ok)' : 'var(--c-t2)', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button onClick={handleToggleLock} style={{ height: 'var(--touch)', padding: '0 14px', borderRadius: 8, background: isLocked ? 'var(--c-ok-soft)' : 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: isLocked ? 'var(--c-ok)' : 'var(--c-t2)', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
                 {isLocked ? <><Unlock size={13} />Buka</> : <><Lock size={13} />Kunci</>}
               </button>
             )}
@@ -197,7 +162,7 @@ export default function HistoriDetailPage() {
             onClick={() => { setHeaderForm({ nomorLetterC: header?.nomorLetterC ?? '', nomorPersil: header?.nomorPersil ?? '', kelasLahan: header?.kelasLahan ?? '' }); setEditHeader(true); }}
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 8, background: 'transparent', border: '1px solid var(--c-border)', color: 'var(--c-t3)', fontSize: 13, fontWeight: 600, cursor: 'pointer', marginBottom: 16 }}
           >
-            <Edit2 size={13} /> Edit Info Tanah (NOP, Letter C, Persil, Kelas)
+            <Edit2 size={13} /> Edit Info Tanah (Letter C, Persil, Kelas)
           </button>
         )}
 
@@ -210,7 +175,8 @@ export default function HistoriDetailPage() {
                     {k === 'nomorLetterC' ? 'Nomor Letter C' : k === 'nomorPersil' ? 'Nomor Persil' : 'Kelas Lahan'}
                   </label>
                   <input
-                    style={{ width: '100%', height: 40, padding: '0 10px', fontSize: 14, border: '1px solid var(--c-border)', borderRadius: 8, background: 'var(--c-surface)', color: 'var(--c-t1)', boxSizing: 'border-box' }}
+                    aria-label={k === 'nomorLetterC' ? 'Nomor Letter C' : k === 'nomorPersil' ? 'Nomor Persil' : 'Kelas Lahan'}
+                    style={{ width: '100%', height: 'var(--touch)', padding: '0 10px', fontSize: 14, border: '1px solid var(--c-border)', borderRadius: 8, background: 'var(--c-surface)', color: 'var(--c-t1)', boxSizing: 'border-box' }}
                     value={headerForm[k]}
                     onChange={(e) => setHeaderForm((p) => ({ ...p, [k]: e.target.value }))}
                   />
@@ -218,8 +184,8 @@ export default function HistoriDetailPage() {
               ))}
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button onClick={() => setEditHeader(false)} style={{ flex: 1, height: 38, borderRadius: 8, background: 'var(--c-surface)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
-              <button onClick={handleSaveHeader} disabled={savingHdr} style={{ flex: 2, height: 38, borderRadius: 8, background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: savingHdr ? 0.6 : 1 }}>
+              <button onClick={() => setEditHeader(false)} style={{ flex: 1, height: 'var(--touch)', borderRadius: 8, background: 'var(--c-surface)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
+              <button onClick={handleSaveHeader} disabled={savingHdr} style={{ flex: 2, height: 'var(--touch)', borderRadius: 8, background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: savingHdr ? 0.6 : 1 }}>
                 {savingHdr ? 'Menyimpan...' : 'Simpan Info'}
               </button>
             </div>
@@ -235,7 +201,7 @@ export default function HistoriDetailPage() {
           {!isLocked && !isGlobalLocked && (
             <button
               onClick={() => setShowAdd(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 8, background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, height: 'var(--touch)', padding: '0 14px', borderRadius: 8, background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
             >
               <Plus size={14} /> Tambah Entri
             </button>
@@ -283,7 +249,7 @@ export default function HistoriDetailPage() {
                         <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--c-t1)', marginTop: 4 }}>{e.namaPemilik}</div>
                       </div>
                       {!isLocked && !isGlobalLocked && (
-                        <button onClick={() => setEditEntri(e)} style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t3)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <button onClick={() => setEditEntri(e)} aria-label={`Ubah entri ${e.namaPemilik}`} style={{ width: 'var(--touch)', height: 'var(--touch)', borderRadius: 8, background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t3)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                           <Edit2 size={13} />
                         </button>
                       )}
@@ -314,7 +280,7 @@ export default function HistoriDetailPage() {
 
                     {/* Peralihan */}
                     <div style={{ padding: '8px 10px', background: 'var(--c-surface-2)', borderRadius: 8, fontSize: 13, marginTop: 6 }}>
-                      <span style={{ fontWeight: 700, color: 'var(--c-gold-dark)' }}>{e.peralihan.jenis}</span>
+                      <span style={{ fontWeight: 700, color: 'var(--c-gold-ink)' }}>{e.peralihan.jenis}</span>
                       {e.peralihan.dariNama && <span style={{ color: 'var(--c-t3)' }}> dari {e.peralihan.dariNama}</span>}
                       {e.peralihan.kepadaNama && <span style={{ color: 'var(--c-t3)' }}> kepada {e.peralihan.kepadaNama}</span>}
                       {e.peralihan.catatan && (

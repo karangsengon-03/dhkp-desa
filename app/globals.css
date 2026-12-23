@@ -21,6 +21,7 @@
   --c-gold-dark:   #A68420;
   --c-gold-soft:   #FBF4E0;   /* bg ringan untuk badge gold */
   --c-gold-text:   #1A1000;   /* teks kontras tinggi di atas bg gold */
+  --c-gold-ink:    #6E5410;   /* teks emas di atas bg terang */
 
   /* ── Semantic — hanya untuk status ── */
   --c-ok:          #1B6B2F;   /* lunas, sukses */
@@ -29,6 +30,10 @@
   --c-err-soft:    #FDECEA;
   --c-warn:        #7A4000;   /* peringatan */
   --c-warn-soft:   #FFF3E0;
+  /* Latar pekat untuk teks putih — sama di kedua mode */
+  --c-ok-solid:    #1B6B2F;
+  --c-err-solid:   #B71C1C;
+  --c-warn-solid:  #8A4B00;
 
   /* ── Surface & Border ── */
   --c-bg:          #F3F4F6;   /* background halaman */
@@ -40,8 +45,8 @@
   /* ── Text ── */
   --c-t1:          #111827;   /* heading utama */
   --c-t2:          #374151;   /* body text */
-  --c-t3:          #6B7280;   /* label, caption */
-  --c-t4:          #9CA3AF;   /* placeholder, disabled */
+  --c-t3:          #4B5563;   /* label, caption */
+  --c-t4:          #636B78;   /* placeholder, disabled */
   --c-inv:         #FFFFFF;   /* teks di atas bg gelap */
 
   /* ── Shadow ── */
@@ -93,6 +98,7 @@
   --c-gold:        #D4AF37;
   --c-gold-dark:   #B8982E;
   --c-gold-soft:   #332500;
+  --c-gold-ink:    #E5C35A;
 
   --c-ok:          #4ADE80;   /* lebih terang agar terbaca di dark */
   --c-ok-soft:     #052E16;
@@ -110,7 +116,7 @@
   --c-t1:          #F0F4FF;   /* heading — sangat terang */
   --c-t2:          #D0D8F0;   /* body text — terang & terbaca */
   --c-t3:          #9AA5C4;   /* label — lebih terang dari sebelumnya */
-  --c-t4:          #5A6480;   /* placeholder — subtle tapi terbaca */
+  --c-t4:          #8C96B4;   /* placeholder — subtle tapi terbaca */
   --c-inv:         #FFFFFF;
 
   --sh-xs: 0 1px 2px rgba(0,0,0,0.4);
@@ -122,7 +128,10 @@
 /* ═══════════════════════════════════════════════════════
    BASE RESET
 ═══════════════════════════════════════════════════════ */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* Di dalam @layer base: reset tanpa layer akan mengalahkan semua utility Tailwind */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+}
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
@@ -202,8 +211,8 @@ body {
 
 /* Danger */
 .btn-danger {
-  background: var(--c-err); color: var(--c-inv);
-  border-color: var(--c-err);
+  background: var(--c-err-solid); color: var(--c-inv);
+  border-color: var(--c-err-solid);
 }
 .btn-danger:not(:disabled):hover { opacity: 0.88; box-shadow: var(--sh-sm); }
 
@@ -217,7 +226,7 @@ body {
 }
 
 /* Size variants */
-.btn-sm { height: 40px; padding: 0 var(--s3); font-size: var(--t-xs); }
+.btn-sm { height: var(--touch); padding: 0 var(--s3); font-size: var(--t-xs); }
 .btn-lg { height: var(--touch); padding: 0 var(--s6); font-size: var(--t-base); }
 
 /* ═══════════════════════════════════════════════════════
@@ -248,7 +257,7 @@ body {
 
 /* Select */
 .select-field {
-  display: block; height: 44px;
+  display: block; height: var(--touch);
   padding: 0 36px 0 var(--s3);
   font-size: var(--t-sm); font-family: var(--font-sans);
   color: var(--c-t1); background: var(--c-surface);
@@ -282,7 +291,7 @@ body {
 .badge-err     { background: var(--c-err-soft);   color: var(--c-err);  }
 .badge-warn    { background: var(--c-warn-soft);  color: var(--c-warn); }
 .badge-navy    { background: var(--c-navy-soft);  color: var(--c-navy-icon); }
-.badge-gold    { background: var(--c-gold-soft);  color: var(--c-gold-dark); }
+.badge-gold    { background: var(--c-gold-soft);  color: var(--c-gold-ink); }
 .badge-default { background: var(--c-surface-2);  color: var(--c-t3);   border: 1px solid var(--c-border-md); }
 
 /* ═══════════════════════════════════════════════════════
@@ -442,6 +451,11 @@ body {
 .animate-toast-in  { animation: toast-in  220ms ease-out both; }
 .animate-toast-out { animation: toast-out 180ms ease-in  both; }
 
+/* Perangkat sentuh: huruf isian minimal 16px (mencegah zoom otomatis iOS) */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+}
+
 /* Aksesibilitas: matikan animasi untuk user yang memilih reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -551,6 +565,10 @@ body {
   }
   @page { size: A4; margin: 2cm; }
   body { font-size: 11pt !important; line-height: 1.5 !important; }
+  /* Ruang tata letak aplikasi tidak boleh ikut tercetak — membuat halaman kosong */
+  html, body, .app-shell, #main-content { min-height: 0 !important; }
+  #main-content { padding: 0 !important; }
+  #main-content > div { padding: 0 !important; max-width: none !important; animation: none !important; }
   .page-break { page-break-after: always; }
   .no-break   { page-break-inside: avoid; }
   table { page-break-inside: auto; }

@@ -56,6 +56,15 @@ export default function LoginPage() {
     }
   }
 
+  /** Sesi Firebase masih tersimpan di perangkat — bekerja juga saat offline */
+  function handleContinue() {
+    sessionStorage.setItem(SESSION_KEY, '1');
+    // Cookie penanda untuk proxy; saat offline service worker yang melayani
+    fetch('/api/auth/session', { method: 'POST' })
+      .catch(() => {})
+      .finally(() => router.replace(ROUTES.dashboard));
+  }
+
   if (loading) return null;
 
   return (
@@ -97,6 +106,17 @@ export default function LoginPage() {
             Masuk ke Sistem
           </p>
 
+          {user && (
+            <div style={{ marginBottom: 20 }}>
+              <button type="button" onClick={handleContinue} className="btn btn-primary" style={{ width: '100%', height: 52, justifyContent: 'center', fontSize: 16 }}>
+                <LogIn size={18} /> Lanjutkan sebagai {user.email?.split('@')[0]}
+              </button>
+              <p style={{ textAlign: 'center', marginTop: 12, fontSize: 14, color: 'var(--c-t3)' }}>
+                atau masuk dengan akun lain
+              </p>
+            </div>
+          )}
+
           <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
             {/* Email */}
@@ -136,7 +156,6 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPass(v => !v)}
-                  tabIndex={-1}
                   aria-label={showPass ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                   style={{
                     position: 'absolute', right: 0, top: 0,

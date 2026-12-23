@@ -5,7 +5,9 @@
  * Modal form untuk tambah / edit satu entri histori kepemilikan.
  */
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { useDialog } from '@/hooks/useDialog';
+import { formatAngka, parseAngka, parseDesimal } from '@/lib/parse';
 import { X } from 'lucide-react';
 import { HistoriEntri, StatusPengelola, JenisPeralihan, SatuanLuas } from '@/types';
 import { zIndex } from '@/tokens';
@@ -42,12 +44,12 @@ const EMPTY: Omit<HistoriEntri, 'id' | 'createdAt' | 'updatedAt'> = {
 
 function FormRow({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
-    <div style={{ marginBottom: 14 }}>
-      <label style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 6 }}>
+    <label style={{ display: 'block', marginBottom: 14 }}>
+      <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 6 }}>
         {label}{required && <span style={{ color: 'var(--c-err)', marginLeft: 4 }}>*</span>}
-      </label>
+      </span>
       {children}
-    </div>
+    </label>
   );
 }
 
@@ -70,6 +72,10 @@ export function HistoriEntriForm({
   const [saving,   setSaving]   = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error,    setError]    = useState('');
+  // Disimpan sebagai teks agar "0,25" bisa diketik utuh
+  const [luasText, setLuasText] = useState(() => (initial?.luas?.nilai ? String(initial.luas.nilai).replace('.', ',') : ''));
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialog(panelRef, onClose);
 
   function set<K extends keyof typeof form>(key: K, val: typeof form[K]) {
     setForm((p) => ({ ...p, [key]: val }));
@@ -79,8 +85,15 @@ export function HistoriEntriForm({
     setForm((p) => ({ ...p, peralihan: { ...p.peralihan, [key]: val } }));
   }
 
-  function setLuas<K extends keyof typeof form.luas>(key: K, val: typeof form.luas[K]) {
-    setForm((p) => ({ ...p, luas: { ...p.luas, [key]: val } }));
+  /** Hektar selalu desimal; meter persegi mengikuti format angka Indonesia */
+  function bacaLuas(teks: string, satuan: SatuanLuas) {
+    return satuan === 'ha' ? parseDesimal(teks) : parseAngka(teks);
+  }
+
+  function setLuas(teks: string, satuan: SatuanLuas) {
+    setLuasText(teks);
+    const p = bacaLuas(teks, satuan);
+    setForm((f) => ({ ...f, luas: { satuan, nilai: p.kind === 'ok' ? p.value : 0 } }));
   }
 
   // Saat pilih "Pemilik" sebagai status, sinkronkan namaPengelola = namaPemilik
@@ -95,6 +108,10 @@ export function HistoriEntriForm({
     if (!form.namaPemilik.trim())   { setError('Nama pemilik wajib diisi.'); return; }
     if (!form.namaPengelola.trim()) { setError('Nama pengelola wajib diisi.'); return; }
     if (!form.tahunMulai.trim())    { setError('Tahun mulai wajib diisi.'); return; }
+    if (bacaLuas(luasText, form.luas.satuan).kind === 'invalid') {
+      setError('Nilai luas tidak terbaca. Contoh: 0,25 (ha) atau 2.500 (m²).');
+      return;
+    }
     setSaving(true); setError('');
     try {
       await onSave({ ...form, editedBy });
@@ -118,6 +135,7 @@ export function HistoriEntriForm({
     <>
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: zIndex.overlay, background: 'rgba(0,0,0,0.40)' }} />
       <div
+        ref={panelRef} tabIndex={-1}
         role="dialog" aria-modal="true"
         aria-label={mode === 'add' ? 'Tambah entri histori' : 'Edit entri histori'}
         className="animate-modal-in"
@@ -136,7 +154,7 @@ export function HistoriEntriForm({
           <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--c-t1)' }}>
             {mode === 'add' ? 'Tambah Entri Histori' : 'Edit Entri Histori'}
           </div>
-          <button onClick={onClose} aria-label="Tutup" style={{ width: 36, height: 36, borderRadius: 8, background: 'var(--c-surface-2)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--c-t2)', cursor: 'pointer' }}>
+          <button onClick={onClose} aria-label="Tutup" style={{ width: 'var(--touch)', height: 'var(--touch)', borderRadius: 8, background: 'var(--c-surface-2)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--c-t2)', cursor: 'pointer' }}>
             <X size={16} />
           </button>
         </div>
@@ -171,7 +189,8 @@ export function HistoriEntriForm({
               onChange={(e) => set('namaPengelola', e.target.value)} />
             {form.statusPengelola === 'Pemilik' && (
               <button
-                onClick={() => set('namaPengelola', form.namaPemilik)}
+                type="button"
+                onClick={(e) => { e.preventDefault(); set('namaPengelola', form.namaPemilik); }}
                 style={{ marginTop: 6, fontSize: 12, color: 'var(--c-navy-icon)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontWeight: 600 }}
               >
                 ← Salin dari nama pemilik
@@ -202,11 +221,15 @@ export function HistoriEntriForm({
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 10, marginBottom: 14 }}>
             <FormRow label="Nilai Luas">
-              <input style={inputStyle} type="number" min={0} step="any" placeholder="0.00"
-                value={form.luas.nilai || ''} onChange={(e) => setLuas('nilai', parseFloat(e.target.value) || 0)} />
+              <input style={inputStyle} inputMode="decimal" aria-label="Nilai luas"
+                placeholder={form.luas.satuan === 'ha' ? '0,25' : '2.500'}
+                value={luasText} onChange={(e) => setLuas(e.target.value, form.luas.satuan)} />
             </FormRow>
             <FormRow label="Satuan">
-              <select style={{ ...selectStyle, width: 80 }} value={form.luas.satuan} onChange={(e) => setLuas('satuan', e.target.value as SatuanLuas)}>
+              <select style={{ ...selectStyle, width: 80 }} value={form.luas.satuan} aria-label="Satuan luas" onChange={(e) => {
+                const satuan = e.target.value as SatuanLuas;
+                setLuas(satuan === 'm2' ? formatAngka(form.luas.nilai || null) : luasText, satuan);
+              }}>
                 {SATUAN_OPTIONS.map((s) => <option key={s} value={s}>{s === 'm2' ? 'm²' : s}</option>)}
               </select>
             </FormRow>

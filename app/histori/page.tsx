@@ -8,7 +8,10 @@ import { useHistoriList } from '@/hooks/useHistori';
 import { useAuth } from '@/hooks/useAuth';
 import { useGlobalLock } from '@/hooks/useGlobalLock';
 import { useToast } from '@/components/ui/Toast';
-import { upsertHistoriTanah, deleteHistoriTanah } from '@/lib/firestore';
+import { createHistoriTanah, deleteHistoriTanah, HistoriExistsError } from '@/lib/firestore';
+import { savedMessage } from '@/lib/write';
+import { LoadError } from '@/components/ui/LoadError';
+import { LockBanner } from '@/components/dhkp/LockBanner';
 import { ROUTE } from '@/lib/routes';
 import { Modal } from '@/components/ui/Modal';
 
@@ -16,7 +19,7 @@ const EMPTY_FORM = { nop: '', nomorLetterC: '', nomorPersil: '', kelasLahan: '',
 
 export default function HistoriPage() {
   const router          = useRouter();
-  const { list, loading } = useHistoriList();
+  const { list, loading, error, retry } = useHistoriList();
   const { user }        = useAuth();
   const globalLock      = useGlobalLock();
   const { showToast }   = useToast();
@@ -32,7 +35,7 @@ export default function HistoriPage() {
 
   const filtered = list.filter((h) => {
     const q = search.toLowerCase();
-    return h.nop.includes(q) || h.nomorLetterC.toLowerCase().includes(q) || h.nomorPersil.toLowerCase().includes(q);
+    return [h.nop, h.nomorLetterC, h.nomorPersil].some((v) => (v ?? '').toLowerCase().includes(q));
   });
 
   function setField(key: keyof typeof form, val: string | boolean) {
@@ -42,14 +45,20 @@ export default function HistoriPage() {
   async function handleAdd() {
     if (!form.nop.trim()) { showToast('NOP wajib diisi.', 'danger'); return; }
     setSaving(true);
+    const nop = form.nop.trim();
     try {
-      await upsertHistoriTanah({ ...form, nop: form.nop.trim(), createdBy: userName });
-      showToast('Dokumen histori berhasil dibuat.', 'success');
-      router.push(ROUTE.historiDetail(form.nop.trim()));
+      const status = await createHistoriTanah({ ...form, nop, createdBy: userName });
+      showToast(savedMessage(status, 'Dokumen histori berhasil dibuat'), 'success');
+      router.push(ROUTE.historiDetail(nop));
       setShowAdd(false);
       setForm(EMPTY_FORM);
-    } catch {
-      showToast('Gagal membuat dokumen histori.', 'danger');
+    } catch (err) {
+      if (err instanceof HistoriExistsError) {
+        showToast(`${err.message} Membuka yang sudah ada.`, 'warning');
+        router.push(ROUTE.historiDetail(nop));
+      } else {
+        showToast('Gagal membuat dokumen histori. Periksa koneksi.', 'danger');
+      }
     } finally {
       setSaving(false);
     }
@@ -59,23 +68,24 @@ export default function HistoriPage() {
     if (!window.confirm(`Hapus seluruh histori untuk NOP ${nop}? Semua entri akan hilang permanen.`)) return;
     setDeletingNop(nop);
     try {
-      await deleteHistoriTanah(nop);
-      showToast('Histori dihapus.', 'success');
+      const status = await deleteHistoriTanah(nop);
+      showToast(savedMessage(status, 'Histori dihapus'), 'success');
     } catch {
-      showToast('Gagal menghapus histori.', 'danger');
+      showToast('Gagal menghapus histori. Periksa koneksi dan status kunci.', 'danger');
     } finally {
       setDeletingNop(null);
     }
   }
 
   const inputStyle: React.CSSProperties = {
-    width: '100%', height: 44, padding: '0 12px', fontSize: 15,
+    width: '100%', height: 'var(--touch)', padding: '0 12px', fontSize: 15,
     border: '1px solid var(--c-border)', borderRadius: 8,
     background: 'var(--c-surface-2)', color: 'var(--c-t1)', boxSizing: 'border-box',
   };
 
   return (
     <AppShell>
+      <LockBanner lock={globalLock} />
       <div>
 
         {/* Header */}
@@ -87,7 +97,7 @@ export default function HistoriPage() {
           {!isGlobalLocked && (
             <button
               onClick={() => setShowAdd(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 20px', borderRadius: 'var(--r-sm)', background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 8, height: 'var(--touch)', padding: '0 20px', borderRadius: 'var(--r-sm)', background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
             >
               <Plus size={16} /> Tambah Histori
             </button>
@@ -98,14 +108,16 @@ export default function HistoriPage() {
         <div style={{ position: 'relative', marginBottom: 16 }}>
           <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--c-t4)', pointerEvents: 'none' }} />
           <input
-            type="text" placeholder="Cari NOP, Letter C, atau nomor persil..."
+            type="text" aria-label="Cari histori" placeholder="Cari NOP, Letter C, atau nomor persil..."
             value={search} onChange={(e) => setSearch(e.target.value)}
             style={{ ...inputStyle, paddingLeft: 38 }}
           />
         </div>
 
         {/* List */}
-        {loading ? (
+        {error ? (
+          <LoadError error={error} onRetry={retry} />
+        ) : loading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {[1,2,3].map((i) => <div key={i} className="skeleton" style={{ height: 80, borderRadius: 12 }} />)}
           </div>
@@ -143,12 +155,12 @@ export default function HistoriPage() {
                   </div>
                 </button>
 
-                {!isGlobalLocked && (
+                {!isGlobalLocked && !h.isLocked && (
                   <div style={{ display: 'flex', borderTop: '1px solid var(--c-border)' }}>
                     <button
                       onClick={() => handleDelete(h.nop)}
                       disabled={deletingNop === h.nop}
-                      style={{ flex: 1, height: 38, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--c-err)', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                      style={{ flex: 1, height: 'var(--touch)', border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--c-err)', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
                     >
                       <Trash2 size={13} /> Hapus Histori
                     </button>
@@ -171,35 +183,35 @@ export default function HistoriPage() {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 6 }}>
+              <label htmlFor="hist-nop" style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 6 }}>
                 NOP <span style={{ color: 'var(--c-err)' }}>*</span>
                 <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--c-t4)', marginLeft: 6 }}>
                   (boleh isi manual jika tanah belum di DHKP)
                 </span>
               </label>
-              <input style={inputStyle} placeholder="XX.XX.XXX.XXX.XXXX.X atau tulis manual"
+              <input id="hist-nop" style={inputStyle} placeholder="XX.XX.XXX.XXX.XXXX.X atau tulis manual"
                 value={form.nop} onChange={(e) => setField('nop', e.target.value)} />
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 6 }}>Nomor Letter C</label>
-              <input style={inputStyle} placeholder="Misal: C.245" value={form.nomorLetterC} onChange={(e) => setField('nomorLetterC', e.target.value)} />
+              <label htmlFor="hist-letterc" style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 6 }}>Nomor Letter C</label>
+              <input id="hist-letterc" style={inputStyle} placeholder="Misal: C.245" value={form.nomorLetterC} onChange={(e) => setField('nomorLetterC', e.target.value)} />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
-                <label style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 6 }}>Nomor Persil</label>
-                <input style={inputStyle} placeholder="Misal: 12" value={form.nomorPersil} onChange={(e) => setField('nomorPersil', e.target.value)} />
+                <label htmlFor="hist-persil" style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 6 }}>Nomor Persil</label>
+                <input id="hist-persil" style={inputStyle} placeholder="Misal: 12" value={form.nomorPersil} onChange={(e) => setField('nomorPersil', e.target.value)} />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 6 }}>Kelas Lahan</label>
-                <input style={inputStyle} placeholder="Misal: D/II" value={form.kelasLahan} onChange={(e) => setField('kelasLahan', e.target.value)} />
+                <label htmlFor="hist-kelas" style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--c-t3)', marginBottom: 6 }}>Kelas Lahan</label>
+                <input id="hist-kelas" style={inputStyle} placeholder="Misal: D/II" value={form.kelasLahan} onChange={(e) => setField('kelasLahan', e.target.value)} />
               </div>
             </div>
 
             <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
-              <button onClick={() => { setShowAdd(false); setForm(EMPTY_FORM); }} style={{ flex: 1, height: 44, borderRadius: 'var(--r-sm)', background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
-              <button onClick={handleAdd} disabled={saving || !form.nop.trim()} style={{ flex: 2, height: 44, borderRadius: 'var(--r-sm)', background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving || !form.nop.trim() ? 0.6 : 1 }}>
+              <button onClick={() => { setShowAdd(false); setForm(EMPTY_FORM); }} style={{ flex: 1, height: 'var(--touch)', borderRadius: 'var(--r-sm)', background: 'var(--c-surface-2)', border: '1px solid var(--c-border)', color: 'var(--c-t2)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
+              <button onClick={handleAdd} disabled={saving || !form.nop.trim()} style={{ flex: 2, height: 'var(--touch)', borderRadius: 'var(--r-sm)', background: 'var(--c-navy)', border: 'none', color: 'var(--c-inv)', fontSize: 14, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving || !form.nop.trim() ? 0.6 : 1 }}>
                 {saving ? 'Menyimpan...' : 'Buat & Buka Histori'}
               </button>
             </div>

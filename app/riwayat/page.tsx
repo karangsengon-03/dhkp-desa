@@ -1,48 +1,37 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { QueryDocumentSnapshot } from 'firebase/firestore';
+import { LoadError } from '@/components/ui/LoadError';
+import { tahunList } from '@/lib/years';
 import { AppShell } from '@/components/layout/AppShell';
 import { useGlobalLock } from '@/hooks/useGlobalLock';
 import { LockBanner } from '@/components/dhkp/LockBanner';
-import { getChangelog } from '@/lib/changelog';
+import { getChangelogPage } from '@/lib/changelog';
 import { ChangelogEntry } from '@/types';
+import { FIELD_LABELS } from '@/lib/record';
 import { History, RefreshCw, Search, ChevronDown } from 'lucide-react';
-import { formatTimestamp, formatRupiah } from '@/lib/format';
+import { formatTimestamp, formatRupiah, formatTanggal } from '@/lib/format';
 
-const CURRENT_YEAR = new Date().getFullYear();
-const YEAR_OPTIONS = [0, ...Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i)];
+const YEAR_OPTIONS = tahunList();
 
-const FIELD_LABELS: Record<string, string> = {
-  statusLunas:      'Status Lunas',
-  pajakTerhutang:   'Pajak Terhutang',
-  perubahanPajak:   'Perubahan Pajak',
-  tanggalBayar:     'Tanggal Bayar',
-  namaWajibPajak:   'Nama Wajib Pajak',
-  nop:              'NOP',
-  nomorInduk:       'No. Induk',
-  alamatObjekPajak: 'Alamat Objek',
-  luasTanah:        'Luas Tanah',
-  luasBangunan:     'Luas Bangunan',
-  dikelolaOleh:     'Dikelola Oleh',
-};
+/** Log lama menyimpan nama kunci, log baru menyimpan label. Keduanya dikenali. */
+const BY_KEY = Object.fromEntries(Object.entries(FIELD_LABELS).map(([k, v]) => [v, k]));
 
-/**
- * Format nilai changelog untuk ditampilkan di tabel riwayat.
- * Menggunakan formatRupiah dari lib/format untuk field keuangan
- * agar konsisten dengan tampilan di halaman lain.
- */
 function formatVal(field: string, val: unknown): string {
   if (val === undefined || val === null || val === '') return '—';
-  if (field === 'statusLunas') return val ? 'Lunas' : 'Belum Lunas';
-  if (field === 'pajakTerhutang' || field === 'perubahanPajak') {
-    const n = Number(val);
-    if (isNaN(n)) return String(val);
-    // Pakai formatRupiah dari lib/format untuk konsistensi di seluruh apps
-    return formatRupiah(n);
+  const key = BY_KEY[field] ?? field.replace(/ \(Massal\)$/, '');
+  const canonical = BY_KEY[key] ?? key;
+  if (canonical === 'statusLunas') {
+    return val === true || val === 'true' || val === 'Lunas' ? 'Lunas' : 'Belum Lunas';
   }
+  if (canonical === 'pajakTerhutang' || canonical === 'perubahanPajak') {
+    const n = Number(val);
+    return Number.isNaN(n) ? String(val) : formatRupiah(n);
+  }
+  if (canonical === 'tanggalBayar') return formatTanggal(String(val));
   return String(val);
 }
-
 
 export default function RiwayatPage() {
   const lock = useGlobalLock();
@@ -51,23 +40,38 @@ export default function RiwayatPage() {
   const [tahun, setTahun] = useState(0);
   const [search, setSearch] = useState('');
 
+  const [cursor, setCursor] = useState<QueryDocumentSnapshot | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const load = useCallback(
+    () => getChangelogPage()
+      .then((page) => { setEntries(page.entries); setCursor(page.cursor); setError(null); })
+      .catch((e: Error) => setError(e))
+      .finally(() => setLoading(false)),
+    [],
+  );
+
+  useEffect(() => { load(); }, [load]);
+
   function fetchData() {
     setLoading(true);
-    getChangelog().then((data) => {
-      setEntries(data);
-      setLoading(false);
-    });
+    load();
   }
 
-  useEffect(() => {
-    // Fetch awal saat mount: panggil getChangelog langsung (bukan lewat
-    // fetchData) agar tidak ada setState sinkron tak bersyarat di body efek.
-    // loading sudah true dari useState(true) di atas.
-    getChangelog().then((data) => {
-      setEntries(data);
-      setLoading(false);
-    });
-  }, []);
+  async function loadMore() {
+    if (!cursor) return;
+    setLoadingMore(true);
+    try {
+      const page = await getChangelogPage(cursor);
+      setEntries((prev) => [...prev, ...page.entries]);
+      setCursor(page.cursor);
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   const filtered = useMemo(() => {
     return entries
@@ -138,7 +142,7 @@ export default function RiwayatPage() {
             aria-label="Filter tahun"
           >
             <option value={0}>Semua Tahun</option>
-            {YEAR_OPTIONS.filter((y) => y !== 0).map((y) => (
+            {YEAR_OPTIONS.map((y) => (
               <option key={y} value={y}>{y}</option>
             ))}
           </select>
@@ -153,7 +157,9 @@ export default function RiwayatPage() {
         </div>
       )}
 
-      {loading ? (
+      {error ? (
+        <LoadError error={error} onRetry={fetchData} />
+      ) : loading ? (
         <div className="flex justify-center items-center" style={{ padding: 'var(--s12) 0' }}>
           <RefreshCw size={28} className="animate-spin" style={{ color: 'var(--c-navy-icon)' }} />
         </div>
@@ -173,7 +179,7 @@ export default function RiwayatPage() {
                   <th style={{ width: 40 }}>No</th>
                   <th style={{ minWidth: 130 }}>Waktu Edit</th>
                   <th style={{ minWidth: 90 }}>Tahun</th>
-                  <th style={{ minWidth: 180 }}>Nama Wajib Pajak</th>
+                  <th style={{ minWidth: 180 }}>Data</th>
                   <th style={{ minWidth: 140 }}>Field</th>
                   <th style={{ minWidth: 150 }}>Nilai Lama</th>
                   <th style={{ minWidth: 150 }}>Nilai Baru</th>
@@ -193,7 +199,7 @@ export default function RiwayatPage() {
                     <td style={{ fontWeight: 500 }}>{e.namaWajibPajak || '—'}</td>
                     <td>
                       <span className="badge badge-default">
-                        {FIELD_LABELS[e.field] || e.field}
+                        {(FIELD_LABELS as Record<string, string>)[e.field] || e.field}
                       </span>
                     </td>
                     <td style={{ color: 'var(--c-err)', fontSize: 'var(--t-xs)' }}>
@@ -210,6 +216,17 @@ export default function RiwayatPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {cursor && !loading && !error && (
+        <div style={{ textAlign: 'center', marginTop: 'var(--s4)' }}>
+          <p style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginBottom: 'var(--s2)' }}>
+            Pencarian dan filter berlaku untuk riwayat yang sudah dimuat.
+          </p>
+          <button className="btn btn-secondary" onClick={loadMore} disabled={loadingMore}>
+            {loadingMore ? 'Memuat...' : 'Muat lebih banyak'}
+          </button>
         </div>
       )}
     </AppShell>

@@ -8,7 +8,10 @@ import { DHKPRecord } from '@/types';
 import { recordFormSchema, RecordFormData } from '@/types/dhkp.schema';
 import { RecordFormFields } from '@/components/dhkp/RecordFormFields';
 import { addRecord, updateRecord } from '@/lib/firestore';
-import { logChange } from '@/lib/changelog';
+import { savedMessage } from '@/lib/write';
+import { formatAngka, parseAngka } from '@/lib/parse';
+import { todayISO } from '@/lib/format';
+import type { RecordData } from '@/lib/record';
 import { useToast } from '@/components/ui/Toast';
 
 const EMPTY_FORM: RecordFormData = {
@@ -26,27 +29,41 @@ const EMPTY_FORM: RecordFormData = {
   dikelolaOleh: '',
 };
 
+function keForm(r: DHKPRecord): RecordFormData {
+  return {
+    nomor: String(r.nomor),
+    nop: r.nop,
+    nomorInduk: r.nomorInduk,
+    namaWajibPajak: r.namaWajibPajak,
+    alamatObjekPajak: r.alamatObjekPajak,
+    pajakTerhutang: formatAngka(r.pajakTerhutang),
+    perubahanPajak: formatAngka(r.perubahanPajak),
+    statusLunas: r.statusLunas,
+    tanggalBayar: r.tanggalBayar,
+    luasTanah: formatAngka(r.luasTanah),
+    luasBangunan: formatAngka(r.luasBangunan),
+    dikelolaOleh: r.dikelolaOleh,
+  };
+}
+
+function nilai(v: string): number {
+  const p = parseAngka(v);
+  return p.kind === 'ok' ? p.value : 0;
+}
+
 interface RecordModalProps {
   open: boolean;
   tahun: number;
   editRecord: DHKPRecord | null;
-  maxNomor: number;
-  currentUser: string;
+  /** Semua data tahun aktif — untuk nomor urut dan cek NOP ganda */
+  records: DHKPRecord[];
   onClose: () => void;
-  onSaved: () => void;
 }
 
-export function RecordModal({
-  open,
-  tahun,
-  editRecord,
-  maxNomor,
-  currentUser,
-  onClose,
-  onSaved,
-}: RecordModalProps) {
+export function RecordModal({ open, tahun, editRecord, records, onClose }: RecordModalProps) {
   const { showToast } = useToast();
   const [form, setForm] = useState<RecordFormData>(EMPTY_FORM);
+  const [autoNomor, setAutoNomor] = useState('');
   const [errors, setErrors] = useState<Partial<Record<keyof RecordFormData, string>>>({});
   const [loading, setLoading] = useState(false);
   // Lacak `open` yang sudah "ditangani" render form saat ini. Saat modal
@@ -56,26 +73,16 @@ export function RecordModal({
   const [openHandledFor, setOpenHandledFor] = useState(false);
 
   const isEdit = editRecord !== null;
+  const nextNomor = records.reduce((max, r) => Math.max(max, r.nomor || 0), 0) + 1;
 
   if (open && !openHandledFor) {
     setOpenHandledFor(true);
     if (editRecord) {
-      setForm({
-        nomor: String(editRecord.nomor),
-        nop: editRecord.nop,
-        nomorInduk: editRecord.nomorInduk,
-        namaWajibPajak: editRecord.namaWajibPajak,
-        alamatObjekPajak: editRecord.alamatObjekPajak,
-        pajakTerhutang: String(editRecord.pajakTerhutang),
-        perubahanPajak: String(editRecord.perubahanPajak ?? 0),
-        statusLunas: editRecord.statusLunas,
-        tanggalBayar: editRecord.tanggalBayar ?? '',
-        luasTanah: String(editRecord.luasTanah),
-        luasBangunan: String(editRecord.luasBangunan),
-        dikelolaOleh: editRecord.dikelolaOleh,
-      });
+      setForm(keForm(editRecord));
+      setAutoNomor('');
     } else {
-      setForm({ ...EMPTY_FORM, nomor: String(maxNomor + 1) });
+      setForm({ ...EMPTY_FORM, nomor: String(nextNomor) });
+      setAutoNomor(String(nextNomor));
     }
     setErrors({});
   } else if (!open && openHandledFor) {
@@ -85,7 +92,12 @@ export function RecordModal({
   }
 
   function handleChange(field: keyof RecordFormData, value: string | boolean) {
-    setForm((f) => ({ ...f, [field]: value }));
+    setForm((f) => {
+      const next = { ...f, [field]: value };
+      // Menandai lunas otomatis mengisi tanggal bayar; membatalkannya mengosongkan
+      if (field === 'statusLunas') next.tanggalBayar = value ? f.tanggalBayar || todayISO() : '';
+      return next;
+    });
     setErrors((e) => ({ ...e, [field]: undefined }));
   }
 
@@ -95,76 +107,60 @@ export function RecordModal({
       const fieldErrors: Partial<Record<keyof RecordFormData, string>> = {};
       for (const issue of result.error.issues) {
         const key = issue.path[0] as keyof RecordFormData;
-        if (key && !fieldErrors[key]) {
-          fieldErrors[key] = issue.message;
-        }
+        if (key && !fieldErrors[key]) fieldErrors[key] = issue.message;
       }
       setErrors(fieldErrors);
+      showToast('Periksa isian yang ditandai merah', 'warning');
       return;
     }
 
+    const data = result.data;
+    const others = records.filter((r) => r.id !== editRecord?.id);
+    // Nomor otomatis dihitung ulang saat simpan, kalau-kalau petugas lain baru menambah data
+    const nomor = !isEdit && data.nomor === autoNomor ? nextNomor : nilai(data.nomor) || nextNomor;
+
+    const duplikat: Partial<Record<keyof RecordFormData, string>> = {};
+    const samaNop = others.find((r) => r.nop.trim() === data.nop);
+    if (samaNop && data.nop !== editRecord?.nop.trim()) {
+      duplikat.nop = `NOP ini sudah dipakai No. ${samaNop.nomor} (${samaNop.namaWajibPajak})`;
+    }
+    const samaNomor = others.find((r) => r.nomor === nomor);
+    if (samaNomor && nomor !== editRecord?.nomor) {
+      duplikat.nomor = `Nomor ${nomor} sudah dipakai ${samaNomor.namaWajibPajak}`;
+    }
+    if (duplikat.nop || duplikat.nomor) {
+      setErrors(duplikat);
+      showToast(duplikat.nop ?? duplikat.nomor!, 'warning');
+      return;
+    }
+
+    const payload: RecordData = {
+      nomor,
+      nop: data.nop,
+      nomorInduk: data.nomorInduk,
+      namaWajibPajak: data.namaWajibPajak,
+      alamatObjekPajak: data.alamatObjekPajak,
+      pajakTerhutang: nilai(data.pajakTerhutang),
+      perubahanPajak: nilai(data.perubahanPajak),
+      statusLunas: data.statusLunas,
+      tanggalBayar: data.tanggalBayar,
+      luasTanah: nilai(data.luasTanah),
+      luasBangunan: nilai(data.luasBangunan),
+      dikelolaOleh: data.dikelolaOleh,
+    };
+
     setLoading(true);
     try {
-      const data = result.data;
-      const payload = {
-        nomor: Number(data.nomor) || maxNomor + 1,
-        nop: data.nop,
-        nomorInduk: data.nomorInduk ?? '',
-        namaWajibPajak: data.namaWajibPajak,
-        alamatObjekPajak: data.alamatObjekPajak ?? '',
-        pajakTerhutang: Number(data.pajakTerhutang) || 0,
-        perubahanPajak: Number(data.perubahanPajak) || 0,
-        statusLunas: data.statusLunas,
-        tanggalBayar: data.tanggalBayar ?? '',
-        luasTanah: Number(data.luasTanah) || 0,
-        luasBangunan: Number(data.luasBangunan) || 0,
-        dikelolaOleh: data.dikelolaOleh ?? '',
-        tahun,
-      };
-
-      if (isEdit && editRecord) {
-        await updateRecord(tahun, editRecord.id, payload);
-        const fieldsToLog: Array<{ key: keyof typeof payload; label: string }> = [
-          { key: 'namaWajibPajak', label: 'Nama Wajib Pajak' },
-          { key: 'nop', label: 'NOP' },
-          { key: 'nomorInduk', label: 'Nomor Induk' },
-          { key: 'alamatObjekPajak', label: 'Alamat Objek Pajak' },
-          { key: 'pajakTerhutang', label: 'Pajak Terhutang' },
-          { key: 'perubahanPajak', label: 'Perubahan Pajak' },
-          { key: 'statusLunas', label: 'Status Lunas' },
-          { key: 'tanggalBayar', label: 'Tanggal Bayar' },
-          { key: 'luasTanah', label: 'Luas Tanah' },
-          { key: 'luasBangunan', label: 'Luas Bangunan' },
-          { key: 'dikelolaOleh', label: 'Dikelola Oleh' },
-        ];
-        // Kumpulkan semua log yang berubah, lalu kirim atomik via Promise.all
-        const changedLogs = fieldsToLog.filter(({ key }) => {
-          const oldVal = editRecord[key as keyof DHKPRecord] as string | number | boolean;
-          const newVal = payload[key] as string | number | boolean;
-          return String(oldVal) !== String(newVal);
-        });
-        if (changedLogs.length > 0) {
-          await Promise.all(
-            changedLogs.map(({ key, label }) =>
-              logChange(
-                editRecord.id, tahun, editRecord.namaWajibPajak, currentUser, label,
-                editRecord[key as keyof DHKPRecord] as string | number | boolean,
-                payload[key] as string | number | boolean
-              )
-            )
-          );
-        }
-        showToast('Data berhasil diperbarui', 'success');
-      } else {
-        const newId = await addRecord(tahun, payload);
-        // Audit trail untuk data baru
-        await logChange(newId, tahun, payload.namaWajibPajak, currentUser, 'Tambah Data', '', 'Data baru ditambahkan');
-        showToast('Data berhasil ditambahkan', 'success');
-      }
-      onSaved();
+      const status = editRecord
+        ? await updateRecord(tahun, editRecord, payload)
+        : await addRecord(tahun, payload);
+      showToast(
+        savedMessage(status, editRecord ? 'Data berhasil diperbarui' : 'Data berhasil ditambahkan'),
+        'success',
+      );
       onClose();
     } catch {
-      showToast('Terjadi kesalahan. Coba lagi.', 'danger');
+      showToast('Gagal menyimpan. Periksa apakah data sedang dikunci, lalu coba lagi.', 'danger');
     } finally {
       setLoading(false);
     }

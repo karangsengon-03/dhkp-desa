@@ -31,7 +31,7 @@ export function useNetworkStatus() {
 
     function handleOffline() {
       if (!isFirstMount.current) {
-        showToastRef.current('Koneksi internet terputus. Data tidak bisa disimpan.', 'warning');
+        showToastRef.current('Koneksi terputus. Perubahan disimpan di perangkat dulu.', 'warning');
       }
     }
 

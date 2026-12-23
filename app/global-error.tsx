@@ -12,7 +12,9 @@
  * Hex dipakai sebagai fallback aman yang selalu bekerja tanpa stylesheet apapun.
  */
 
+import { useEffect } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { reportError } from '@/lib/logger';
 
 export default function GlobalError({
   error,
@@ -21,6 +23,8 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => { reportError(error); }, [error]);
+
   return (
     <html lang="id">
       <body
@@ -83,7 +87,7 @@ export default function GlobalError({
           <p
             style={{
               fontSize: 15,
-              color: '#6B7280',
+              color: '#4B5563',
               maxWidth: 360,
               margin: '0 auto',
             }}
@@ -135,7 +139,7 @@ export default function GlobalError({
           Muat Ulang Halaman
         </button>
 
-        <p style={{ fontSize: 13, color: '#9CA3AF' }}>
+        <p style={{ fontSize: 13, color: '#636B78' }}>
           DHKP · Desa Karang Sengon
         </p>
       </body>

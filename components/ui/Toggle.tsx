@@ -7,9 +7,11 @@ interface ToggleProps {
   onChange: (checked: boolean) => void;
   disabled?: boolean;
   label?: string;
+  /** Nama untuk pembaca layar bila tidak ada label yang tampak */
+  ariaLabel?: string;
 }
 
-export function Toggle({ checked, onChange, disabled = false, label }: ToggleProps) {
+export function Toggle({ checked, onChange, disabled = false, label, ariaLabel }: ToggleProps) {
   return (
     <label
       className="flex items-center gap-2"
@@ -19,6 +21,8 @@ export function Toggle({ checked, onChange, disabled = false, label }: TogglePro
       <div className="relative flex items-center justify-center" style={{ width: 'var(--touch)', height: 'var(--touch)' }}>
         <input
           type="checkbox"
+          role="switch"
+          aria-label={ariaLabel}
           className="sr-only"
           checked={checked}
           disabled={disabled}

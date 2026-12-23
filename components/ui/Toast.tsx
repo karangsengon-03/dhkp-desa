@@ -33,11 +33,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const showToast = useCallback((message: string, type: ToastType = 'info') => {
-    const id = Date.now().toString();
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     setToasts(prev => [...prev, { id, message, type }]);
+    // Galat dan peringatan tampil lebih lama; pesan panjang juga
+    const base = type === 'danger' || type === 'warning' ? 7000 : 3500;
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));
-    }, 3000);
+    }, Math.min(base + message.length * 40, 15000));
   }, []);
 
   const remove = (id: string) => setToasts(prev => prev.filter(t => t.id !== id));
@@ -47,7 +49,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       {/* Toast container — pojok kanan bawah */}
       <div
-        className="fixed flex flex-col pointer-events-none"
+        role="status"
+        aria-live="polite"
+        className="fixed flex flex-col pointer-events-none no-print"
         style={{ bottom: 'var(--s4)', right: 'var(--s4)', gap: 'var(--s2)', minWidth: 240, maxWidth: 360, zIndex: 70 }}  // toast — di atas semua konten termasuk modal (60)
       >
         {toasts.map(toast => {
@@ -81,9 +85,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 onClick={() => remove(toast.id)}
                 className="flex-shrink-0 transition-opacity"
                 aria-label="Tutup notifikasi"
-                style={{ opacity: 0.5, color: 'var(--c-t3)' }}
+                style={{ opacity: 0.6, color: 'var(--c-t3)', width: 32, height: 32, margin: '-6px -8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                 onMouseOver={e => (e.currentTarget.style.opacity = '1')}
-                onMouseOut={e => (e.currentTarget.style.opacity = '0.5')}
+                onMouseOut={e => (e.currentTarget.style.opacity = '0.6')}
               >
                 <X size={14} aria-hidden />
               </button>

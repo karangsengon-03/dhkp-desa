@@ -7,7 +7,9 @@ import {
   FileSpreadsheet, Settings, X, Lock, Unlock, LogOut,
   Map, Scroll,
 } from 'lucide-react';
+import { useRef } from 'react';
 import { useGlobalLock } from '@/hooks/useGlobalLock';
+import { useDialog } from '@/hooks/useDialog';
 import { logout } from '@/lib/auth';
 import { ROUTES } from '@/lib/routes';
 
@@ -44,6 +46,8 @@ export function Sidebar({ open, onClose, userName }: SidebarProps) {
   const pathname = usePathname();
   const router   = useRouter();
   const lock     = useGlobalLock();
+  const panelRef = useRef<HTMLElement>(null);
+  useDialog(panelRef, onClose, open);
 
   async function handleLogout() {
     onClose();
@@ -67,13 +71,18 @@ export function Sidebar({ open, onClose, userName }: SidebarProps) {
 
       {/* Panel */}
       <aside
-        onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
+        ref={panelRef}
+        role={open ? 'dialog' : undefined}
+        aria-modal={open ? true : undefined}
+        aria-label="Menu navigasi"
+        tabIndex={-1}
+        inert={!open}
         style={{
         position: 'fixed', top: 0, left: 0, zIndex: 50,  // modal — di atas backdrop (40)
         height: '100%', width: 280,
         display: 'flex', flexDirection: 'column',
         background: S.bg,
-        boxShadow: '4px 0 24px rgba(0,0,0,0.40)',
+        boxShadow: open ? '4px 0 24px rgba(0,0,0,0.40)' : 'none',
         transform: open ? 'translateX(0)' : 'translateX(-100%)',
         transition: open ? 'transform 200ms ease-out' : 'transform 180ms ease-in',
       }}>
@@ -93,7 +102,7 @@ export function Sidebar({ open, onClose, userName }: SidebarProps) {
             onClick={onClose}
             aria-label="Tutup menu"
             style={{
-              width: 40, height: 40, borderRadius: 8,
+              width: 'var(--touch)', height: 'var(--touch)', borderRadius: 8,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: 'rgba(255,255,255,0.08)',
               border: `1px solid ${S.border}`,

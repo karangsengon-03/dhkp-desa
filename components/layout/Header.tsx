@@ -177,7 +177,7 @@ export function Header({ onMenuClick, userName }: HeaderProps) {
       }}>
         {/* Hamburger */}
         <button className="hdr-btn" onClick={onMenuClick} aria-label="Buka menu navigasi"
-          style={{ width: 44, height: 44 }}>
+          style={{ width: 48, height: 48 }}>
           <Menu size={22} />
         </button>
 
@@ -198,7 +198,7 @@ export function Header({ onMenuClick, userName }: HeaderProps) {
             aria-label={isLocked ? `Data dikunci oleh ${lockedBy} — klik untuk buka kunci` : 'Data terbuka — klik untuk kunci'}
             title={isLocked ? `Dikunci oleh ${lockedBy}` : 'Data terbuka — klik untuk kunci'}
             style={{
-              gap: 5, padding: '0 10px', height: 36,
+              gap: 5, padding: '0 10px', height: 48,
               fontSize: 12, fontWeight: 600,
               background: isLocked ? 'rgba(239,68,68,0.25)' : 'rgba(34,197,94,0.20)',
               color: isLocked ? 'rgba(252,165,165,1)' : 'rgba(134,239,172,1)',
@@ -215,7 +215,7 @@ export function Header({ onMenuClick, userName }: HeaderProps) {
           {/* Dark/Light toggle */}
           <button className="hdr-btn" onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}
-            style={{ width: 44, height: 44 }}>
+            style={{ width: 48, height: 48 }}>
             {theme === 'dark'
               ? <Sun size={20} color="#FFD54F" />
               : <Moon size={20} color="rgba(255,255,255,0.80)" />}
@@ -229,7 +229,7 @@ export function Header({ onMenuClick, userName }: HeaderProps) {
             aria-label="Menu pengguna"
             aria-expanded={userMenuOpen}
             title={`${userName} — klik untuk opsi akun`}
-            style={{ padding: 0, borderRadius: '50%', width: 36, height: 36 }}
+            style={{ padding: 0, borderRadius: '50%', width: 48, height: 48 }}
           >
             <div style={{
               width: 34, height: 34, borderRadius: '50%',

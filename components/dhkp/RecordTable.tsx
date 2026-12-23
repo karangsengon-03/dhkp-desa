@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/Checkbox';
 import { formatRupiah, formatTanggal, todayISO } from '@/lib/format';
 import { maskNOP, maskNomorInduk } from '@/lib/masking';
 import { updateRecord } from '@/lib/firestore';
-import { logChange } from '@/lib/changelog';
+import { savedMessage } from '@/lib/write';
 import { useToast } from '@/components/ui/Toast';
 import { ColKey } from './ColumnToggle';
 import { zIndex } from '@/tokens';
@@ -17,11 +17,8 @@ interface RecordTableProps {
   records: DHKPRecord[];
   tahun: number;
   lock: GlobalLock;
-  currentUser: string;
   onEdit: (record: DHKPRecord) => void;
   onDelete: (record: DHKPRecord) => void;
-  currentPage: number;
-  pageSize: number;
   totalPajakPage: number;
   totalPajakAll: number;
   visible: Set<ColKey>;
@@ -48,8 +45,8 @@ function thStyle(right?: boolean): React.CSSProperties {
 }
 
 export function RecordTable({
-  records, tahun, lock, currentUser,
-  onEdit, onDelete, currentPage, pageSize,
+  records, tahun, lock,
+  onEdit, onDelete,
   totalPajakPage, totalPajakAll, visible,
   selectionMode = false, selectedIds, onToggleSelect,
 }: RecordTableProps) {
@@ -93,19 +90,22 @@ export function RecordTable({
 
   async function handleToggleLunas(record: DHKPRecord, checked: boolean) {
     if (isLocked) return;
+    if (!checked && !window.confirm(`Tandai ${record.namaWajibPajak} BELUM lunas? Tanggal bayar akan dihapus.`)) return;
     try {
-      const tanggalBayar = checked ? todayISO() : '';
-      await updateRecord(tahun, record.id, { statusLunas: checked, tanggalBayar });
-      await logChange(record.id, tahun, record.namaWajibPajak, currentUser, 'Status Lunas', record.statusLunas, checked);
-      if (checked) await logChange(record.id, tahun, record.namaWajibPajak, currentUser, 'Tanggal Bayar', record.tanggalBayar ?? '', tanggalBayar);
-      showToast(checked ? `${record.namaWajibPajak} ditandai lunas` : `${record.namaWajibPajak} ditandai belum lunas`, 'success');
+      const status = await updateRecord(tahun, record, {
+        statusLunas: checked,
+        tanggalBayar: checked ? todayISO() : '',
+      });
+      showToast(
+        savedMessage(status, `${record.namaWajibPajak} ditandai ${checked ? 'lunas' : 'belum lunas'}`),
+        'success',
+      );
     } catch {
       showToast('Gagal memperbarui status', 'danger');
     }
   }
 
   const show = (col: ColKey) => visible.has(col);
-  const startIdx = (currentPage - 1) * pageSize;
 
   if (records.length === 0) {
     return (
@@ -131,7 +131,7 @@ export function RecordTable({
             <th ref={noColRef} style={{ ...thStyle(), position: 'sticky', top: 0, left: 0, zIndex: 40 }}>
               {selectionMode ? (
                 <div style={{ display: 'flex', justifyContent: 'center' }}>
-                  <Checkbox checked={allOnPageSelected} indeterminate={someOnPageSelected} onChange={handleSelectAllOnPage} disabled={selectableRecords.length === 0} />
+                  <Checkbox ariaLabel="Pilih semua di halaman ini" checked={allOnPageSelected} indeterminate={someOnPageSelected} onChange={handleSelectAllOnPage} disabled={selectableRecords.length === 0} />
                 </div>
               ) : (
                 <span style={{ display: 'flex', justifyContent: 'center' }}>No</span>
@@ -168,13 +168,14 @@ export function RecordTable({
                   {selectionMode ? (
                     <div style={{ display: 'flex', justifyContent: 'center' }}>
                       <Checkbox
+                        ariaLabel={`Pilih ${record.namaWajibPajak}`}
                         checked={Boolean(selectedIds?.has(record.id))}
                         onChange={() => onToggleSelect?.(record.id)}
                         disabled={isLunas}
                       />
                     </div>
                   ) : (
-                    startIdx + idx + 1
+                    record.nomor || '-'
                   )}
                 </td>
 
@@ -193,7 +194,7 @@ export function RecordTable({
                       {record.nop && (
                         <button type="button" onClick={() => toggleReveal(record.id)}
                           aria-label={rev ? 'Sembunyikan NOP' : 'Tampilkan NOP'}
-                          style={{ width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--c-t3)', borderRadius: 4 }}>
+                          style={{ width: 'var(--touch)', height: 'var(--touch)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--c-t3)', borderRadius: 4 }}>
                           {rev ? <EyeOff size={14} /> : <Eye size={14} />}
                         </button>
                       )}
@@ -236,7 +237,7 @@ export function RecordTable({
                 {/* Toggle Lunas */}
                 {show('statusLunas') && (
                   <td style={{ position: 'relative', zIndex: 0, padding: '0 12px', height: 52, textAlign: 'center', minWidth: 72 }}>
-                    <Toggle checked={record.statusLunas} onChange={v => handleToggleLunas(record, v)} disabled={isLocked} />
+                    <Toggle checked={record.statusLunas} onChange={v => handleToggleLunas(record, v)} disabled={isLocked} ariaLabel={`Status lunas ${record.namaWajibPajak}`} />
                   </td>
                 )}
 
@@ -275,7 +276,7 @@ export function RecordTable({
                       onClick={() => onEdit(record)}
                       disabled={isLocked}
                       aria-label={`Edit data ${record.namaWajibPajak}`}
-                      style={{ width: 44, height: 44, borderRadius: 6, border: 'none', cursor: isLocked ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--c-navy-soft)', color: 'var(--c-navy-icon)', opacity: isLocked ? 0.35 : 1 }}
+                      style={{ width: 'var(--touch)', height: 'var(--touch)', borderRadius: 6, border: 'none', cursor: isLocked ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--c-navy-soft)', color: 'var(--c-navy-icon)', opacity: isLocked ? 0.35 : 1 }}
                     >
                       <Pencil size={16} />
                     </button>
@@ -283,7 +284,7 @@ export function RecordTable({
                       onClick={() => onDelete(record)}
                       disabled={isLocked}
                       aria-label={`Hapus data ${record.namaWajibPajak}`}
-                      style={{ width: 44, height: 44, borderRadius: 6, border: 'none', cursor: isLocked ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--c-err-soft)', color: 'var(--c-err)', opacity: isLocked ? 0.35 : 1 }}
+                      style={{ width: 'var(--touch)', height: 'var(--touch)', borderRadius: 6, border: 'none', cursor: isLocked ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--c-err-soft)', color: 'var(--c-err)', opacity: isLocked ? 0.35 : 1 }}
                     >
                       <Trash2 size={16} />
                     </button>

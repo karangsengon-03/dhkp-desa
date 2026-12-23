@@ -35,21 +35,6 @@ export function formatTanggalPendek(isoStr: string | null | undefined): string {
   return `${d}/${m}/${yy}`;
 }
 
-/** "15 Januari 2025" (alias formatTanggal, digunakan untuk surat resmi) */
-export function formatTanggalResmi(isoStr: string | null | undefined): string {
-  return formatTanggal(isoStr);
-}
-
-/** "Januari 2025" */
-export function formatTahunBulan(isoStr: string | null | undefined): string {
-  if (!isoStr) return '-';
-  const [y, m] = isoStr.split('-');
-  if (!y || !m) return isoStr;
-  const bulan = BULAN[parseInt(m, 10) - 1];
-  if (!bulan) return isoStr;
-  return `${bulan} ${y}`;
-}
-
 // ─── Timestamp Firestore ───────────────────────────────────────────────────
 
 /** Dari objek {seconds, nanoseconds} Firestore → "15 Januari 2025, 09:30" */
@@ -64,24 +49,6 @@ export function formatTimestamp(
   const jam = String(d.getHours()).padStart(2, '0');
   const menit = String(d.getMinutes()).padStart(2, '0');
   return `${tgl} ${bulan} ${tahun}, ${jam}:${menit}`;
-}
-
-/**
- * Waktu relatif: "Baru saja", "5 menit lalu", "2 hari lalu", dll.
- * Sudah diuji di lib/__tests__/format.test.ts — siap dipakai di halaman Riwayat
- * dan komponen lain yang menampilkan timestamp relatif.
- */
-export function formatWaktuRelatif(
-  ts: { seconds: number } | null | undefined
-): string {
-  if (!ts?.seconds) return '—';
-  const diffSec = Math.floor(Date.now() / 1000 - ts.seconds);
-  if (diffSec < 60) return 'Baru saja';
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)} menit lalu`;
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} jam lalu`;
-  if (diffSec < 2592000) return `${Math.floor(diffSec / 86400)} hari lalu`;
-  if (diffSec < 31536000) return `${Math.floor(diffSec / 2592000)} bulan lalu`;
-  return `${Math.floor(diffSec / 31536000)} tahun lalu`;
 }
 
 // ─── Utilitas ──────────────────────────────────────────────────────────────

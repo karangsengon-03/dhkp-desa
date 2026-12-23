@@ -69,7 +69,7 @@ export function OfflineIndicator() {
         fontWeight: 600,
         lineHeight: 1.4,
         textAlign: 'center',
-        background: isOnline ? 'var(--c-ok)' : 'var(--c-t1)',
+        background: isOnline ? 'var(--c-ok-solid)' : '#1F2937',
         color: 'var(--c-inv)',
         boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
         transition: 'background 300ms ease',
@@ -78,12 +78,12 @@ export function OfflineIndicator() {
       {isOnline ? (
         <>
           <Wifi size={16} aria-hidden />
-          <span>Koneksi pulih — data tersinkron kembali</span>
+          <span>Koneksi pulih — mengirim perubahan</span>
         </>
       ) : (
         <>
           <WifiOff size={16} aria-hidden />
-          <span>Tidak ada koneksi — simpan data ditangguhkan hingga koneksi pulih</span>
+          <span>Offline — perubahan disimpan di perangkat ini, dikirim saat online</span>
         </>
       )}
     </div>

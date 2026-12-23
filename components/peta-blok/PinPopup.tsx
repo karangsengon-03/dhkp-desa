@@ -6,6 +6,8 @@
  * Menampilkan semua record DHKP yang terhubung ke pin tersebut.
  */
 
+import { useRef } from 'react';
+import { useDialog } from '@/hooks/useDialog';
 import { X, ExternalLink, Scroll, MapPin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { PetaPin, DHKPRecord } from '@/types';
@@ -21,6 +23,8 @@ interface PinPopupProps {
 
 export function PinPopup({ pin, records, onClose }: PinPopupProps) {
   const router = useRouter();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialog(panelRef, onClose);
 
   return (
     <>
@@ -36,6 +40,8 @@ export function PinPopup({ pin, records, onClose }: PinPopupProps) {
 
       {/* Panel popup — muncul dari bawah layar */}
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`Detail pin nomor ${pin.angkaPeta}`}
@@ -82,7 +88,7 @@ export function PinPopup({ pin, records, onClose }: PinPopupProps) {
             onClick={onClose}
             aria-label="Tutup popup"
             style={{
-              width: 36, height: 36, borderRadius: 8,
+              width: 'var(--touch)', height: 'var(--touch)', borderRadius: 8,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: 'var(--c-surface-2)', border: 'none',
               color: 'var(--c-t2)', cursor: 'pointer', flexShrink: 0,
@@ -169,7 +175,7 @@ export function PinPopup({ pin, records, onClose }: PinPopupProps) {
                       <button
                         onClick={() => { onClose(); router.push(ROUTES.data + `?nop=${encodeURIComponent(rec.nop)}`); }}
                         style={{
-                          flex: 1, height: 36, borderRadius: 'var(--r-sm)',
+                          flex: 1, height: 'var(--touch)', borderRadius: 'var(--r-sm)',
                           background: 'var(--c-navy-soft)', border: 'none',
                           color: 'var(--c-navy-icon)', fontSize: 13, fontWeight: 600,
                           cursor: 'pointer', display: 'flex', alignItems: 'center',
@@ -182,9 +188,9 @@ export function PinPopup({ pin, records, onClose }: PinPopupProps) {
                       <button
                         onClick={() => { onClose(); router.push(ROUTE.historiDetail(rec.nop)); }}
                         style={{
-                          flex: 1, height: 36, borderRadius: 'var(--r-sm)',
+                          flex: 1, height: 'var(--touch)', borderRadius: 'var(--r-sm)',
                           background: 'var(--c-gold-soft)', border: 'none',
-                          color: 'var(--c-gold-dark)', fontSize: 13, fontWeight: 600,
+                          color: 'var(--c-gold-ink)', fontSize: 13, fontWeight: 600,
                           cursor: 'pointer', display: 'flex', alignItems: 'center',
                           justifyContent: 'center', gap: 6,
                         }}

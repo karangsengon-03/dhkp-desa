@@ -15,6 +15,8 @@ import packageJson from './package.json';
 // Permissions-Policy    : nonaktifkan fitur browser yang tidak dipakai
 // Strict-Transport-Security: paksa HTTPS
 // Content-Security-Policy: whitelist sumber resource yang diizinkan
+const isDev = process.env.NODE_ENV === 'development';
+
 const securityHeaders = [
   { key: 'X-Frame-Options',           value: 'DENY' },
   { key: 'X-Content-Type-Options',    value: 'nosniff' },
@@ -24,18 +26,24 @@ const securityHeaders = [
   {
     key: 'Content-Security-Policy',
     // CSP disesuaikan untuk Firebase Auth + Firestore + Vercel Analytics
-    // 'unsafe-eval'   : diperlukan oleh Next.js dev mode dan Firebase internals
-    // 'unsafe-inline' : diperlukan untuk style inline di komponen
+    // 'unsafe-eval'   : hanya untuk Next.js dev mode; tidak dikirim di produksi
+    // 'unsafe-inline' : skrip inline Next.js dan tema (nonce memaksa semua halaman
+    //                   dirender dinamis, sehingga PWA offline tidak jalan)
     // va.vercel-scripts.com: wajib di script-src agar Vercel Analytics & Speed Insights berfungsi
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://apis.google.com https://www.gstatic.com https://va.vercel-scripts.com",
+      `script-src 'self' ${isDev ? "'unsafe-eval' " : ''}'unsafe-inline' https://apis.google.com https://www.gstatic.com https://va.vercel-scripts.com`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' blob: data: https://firebasestorage.googleapis.com",
+      // cleardot.gif: uji koneksi milik Firestore SDK
+      "img-src 'self' blob: data: https://firebasestorage.googleapis.com https://www.google.com/images/cleardot.gif",
       "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://vitals.vercel-insights.com https://va.vercel-scripts.com",
       "frame-src 'self' https://accounts.google.com",
       "worker-src 'self' blob:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
     ].join('; '),
   },
 ];

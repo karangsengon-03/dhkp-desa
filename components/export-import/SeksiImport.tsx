@@ -4,84 +4,28 @@ import { useState, useRef } from 'react';
 import * as XLSX from 'xlsx';
 import { Upload, AlertTriangle, CheckCircle } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
-import { addRecord, updateRecord, getDHKP } from '@/lib/firestore';
-import { DHKPRecord } from '@/types';
+import { applyImport, getDHKP, PartialWriteError } from '@/lib/firestore';
+import { savedMessage, WriteStatus } from '@/lib/write';
+import { parseSheets, planImport, PlanRow, RawSheet } from '@/lib/importData';
+import { FIELD_LABELS, RecordField } from '@/lib/record';
+import { tahunList } from '@/lib/years';
 import { ImportPreviewModal } from '@/components/dhkp/ImportPreviewModal';
-import { ImportRow } from '@/app/export-import/page';
 
 const CURRENT_YEAR = new Date().getFullYear();
-const TAHUN_LIST = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
+const TAHUN_LIST = tahunList();
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
-function parseBoolean(val: unknown): boolean {
-  if (typeof val === 'boolean') return val;
-  const s = String(val).toLowerCase().trim();
-  return s === 'true' || s === 'ya' || s === '1' || s === 'lunas';
+export interface ImportPlan {
+  rows: PlanRow[];
+  columns: RecordField[];
 }
 
-function parseNumber(val: unknown): number {
-  const n = Number(String(val).replace(/[^0-9.-]/g, ''));
-  return isNaN(n) ? 0 : n;
-}
-
-function pick(raw: Record<string, unknown>, ...keys: string[]): unknown {
-  for (const k of keys) {
-    if (raw[k] !== undefined && raw[k] !== '') return raw[k];
-  }
-  return undefined;
-}
-
-/** Bandingkan dua nilai secara string agar angka/boolean terbandingkan konsisten */
-function isSameValue(a: unknown, b: unknown): boolean {
-  return String(a ?? '').trim() === String(b ?? '').trim();
-}
-
-/** Kembalikan field yang berubah antara incoming dan existing, atau null jika tidak ada perubahan */
-function getChangedFields(
-  incoming: Partial<DHKPRecord>,
-  existing: DHKPRecord
-): Partial<DHKPRecord> | null {
-  const fields: Array<keyof Omit<DHKPRecord, 'id'>> = [
-    'nomor', 'nop', 'nomorInduk', 'namaWajibPajak', 'alamatObjekPajak',
-    'pajakTerhutang', 'perubahanPajak', 'statusLunas', 'tanggalBayar',
-    'luasTanah', 'luasBangunan', 'dikelolaOleh',
-  ];
-  const diff: Partial<DHKPRecord> = {};
-  let hasChange = false;
-  for (const f of fields) {
-    if (!isSameValue(incoming[f], existing[f])) {
-      // Typed assignment menggunakan index signature yang aman.
-      // f dijamin keyof DHKPRecord karena berasal dari array fields yang diketik sebagai
-      // Array<keyof DHKPRecord>. Cast ke Record<keyof DHKPRecord, unknown> lebih aman
-      // dari (diff as any) karena tetap mempertahankan type safety pada key.
-      (diff as Record<keyof DHKPRecord, unknown>)[f] = incoming[f];
-      hasChange = true;
-    }
-  }
-  return hasChange ? diff : null;
-}
-
-function validateImportRow(raw: Record<string, unknown>, idx: number): ImportRow {
-  const errors: string[] = [];
-  const nomor = parseNumber(pick(raw, 'No', 'nomor') ?? idx + 1);
-  const nop = String(pick(raw, 'NOP', 'nop') ?? '').trim();
-  const nomorInduk = String(pick(raw, 'Nomor Induk', 'No. Induk', 'nomorInduk') ?? '').trim();
-  const namaWajibPajak = String(pick(raw, 'Nama WP', 'Nama Wajib Pajak', 'namaWajibPajak') ?? '').trim();
-  const alamatObjekPajak = String(pick(raw, 'Alamat Objek Pajak', 'Alamat Objek Pajak / Wajib Pajak', 'alamatObjekPajak') ?? '').trim();
-  const pajakTerhutang = parseNumber(pick(raw, 'Pajak Terhutang', 'pajakTerhutang') ?? 0);
-  const perubahanPajak = parseNumber(pick(raw, 'Perubahan Pajak', 'perubahanPajak') ?? 0);
-  const statusLunas = parseBoolean(pick(raw, 'Status Lunas', 'Lunas', 'statusLunas') ?? false);
-  const tanggalBayar = String(pick(raw, 'Tanggal Bayar', 'Tgl Bayar', 'tanggalBayar') ?? '').trim();
-  const luasTanah = parseNumber(pick(raw, 'Luas Tanah', 'Luas Tanah (m²)', 'luasTanah') ?? 0);
-  const luasBangunan = parseNumber(pick(raw, 'Luas Bangunan', 'Luas Bangunan (m²)', 'luasBangunan') ?? 0);
-  const dikelolaOleh = String(pick(raw, 'Dikelola Oleh', 'dikelolaOleh') ?? '').trim();
-
-  if (!namaWajibPajak) errors.push('Nama WP kosong');
-  if (!nop) errors.push('NOP kosong');
-
-  return {
-    row: { nomor, nop, nomorInduk, namaWajibPajak, alamatObjekPajak, pajakTerhutang, perubahanPajak, statusLunas, tanggalBayar, luasTanah, luasBangunan, dikelolaOleh },
-    errors,
-  };
+function readSheets(buffer: ArrayBuffer): RawSheet[] {
+  const wb = XLSX.read(new Uint8Array(buffer), { type: 'array' });
+  return wb.SheetNames.map((name) => ({
+    name,
+    rows: XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', raw: true }) as unknown[][],
+  }));
 }
 
 interface SeksiImportProps {
@@ -91,140 +35,86 @@ interface SeksiImportProps {
 export function SeksiImport({ isLocked }: SeksiImportProps) {
   const { showToast } = useToast();
   const [tahunImport, setTahunImport] = useState(CURRENT_YEAR);
+  const [reading, setReading] = useState(false);
   const [importLoading, setImportLoading] = useState(false);
-  const [importProgress, setImportProgress] = useState<{ done: number; total: number; skipped: number } | null>(null);
-  const [importRows, setImportRows] = useState<ImportRow[]>([]);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [plan, setPlan] = useState<ImportPlan | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const data = new Uint8Array(ev.target?.result as ArrayBuffer);
-        const wb = XLSX.read(data, { type: 'array' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const allRows: unknown[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }) as unknown[][];
-        let headerRowIdx = 0;
-        for (let i = 0; i < Math.min(10, allRows.length); i++) {
-          const rowStr = allRows[i].map(String).join('|').toLowerCase();
-          if (rowStr.includes('nop') && (rowStr.includes('nama') || rowStr.includes('pajak'))) {
-            headerRowIdx = i;
-            break;
-          }
-        }
-        const headers = (allRows[headerRowIdx] as string[]).map((h) => String(h ?? '').trim());
-        const dataRows = allRows.slice(headerRowIdx + 1).filter((r) => (r as unknown[]).some((c) => c !== '' && c !== null));
-        const rawRows: Record<string, unknown>[] = dataRows.map((row) =>
-          Object.fromEntries(headers.map((h, i) => [h, (row as unknown[])[i] ?? '']))
-        );
-        if (rawRows.length === 0) {
-          showToast('File kosong atau format tidak dikenali', 'danger');
-          return;
-        }
-        const parsed = rawRows.map((r, i) => validateImportRow(r, i));
-        // Deteksi duplikat NOP dalam file yang sama
-        const nopSeen = new Map<string, number>();
-        parsed.forEach((item, i) => {
-          const nop = item.row.nop || '';
-          if (nop) {
-            if (nopSeen.has(nop)) {
-              item.errors.push(`Duplikat NOP dengan baris ${(nopSeen.get(nop) ?? 0) + 1}`);
-            } else {
-              nopSeen.set(nop, i);
-            }
-          }
-        });
-        setImportRows(parsed);
-        setPreviewOpen(true);
-      } catch {
-        showToast('Gagal membaca file. Pastikan format XLSX valid.', 'danger');
-      }
-    };
-    reader.readAsArrayBuffer(file);
     e.target.value = '';
-  }
-
-  async function handleConfirmImport() {
-    if (isLocked) { showToast('Data sedang dikunci.', 'danger'); return; }
-    setImportLoading(true);
-
-    // Tutup preview agar user bisa lihat progress di card bawah
-    setPreviewOpen(false);
-
-    const validRows = importRows.filter((r) => r.errors.length === 0);
-    setImportProgress({ done: 0, total: validRows.length, skipped: 0 });
-
-    let sukses = 0;
-    let diperbarui = 0;
-    let dilewati = 0;
-    let gagal = 0;
-
+    if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      showToast('Berkas terlalu besar (maksimal 5 MB)', 'warning');
+      return;
+    }
+    setReading(true);
     try {
-      // Fetch semua data existing sekali — untuk perbandingan per NOP
-      const existingRecords = await getDHKP(tahunImport);
-      const existingByNOP = new Map<string, DHKPRecord>();
-      existingRecords.forEach((r) => {
-        if (r.nop) existingByNOP.set(r.nop.trim(), r);
-      });
-
-      for (let i = 0; i < validRows.length; i++) {
-        const incoming = validRows[i].row;
-        const nop = (incoming.nop ?? '').trim();
-        const existing = nop ? existingByNOP.get(nop) : undefined;
-
-        try {
-          if (existing) {
-            // NOP sudah ada — cek apakah ada perubahan
-            const diff = getChangedFields(incoming, existing);
-            if (diff === null) {
-              // Tidak ada perubahan — lewati
-              dilewati++;
-            } else {
-              // Ada perubahan — update
-              await updateRecord(tahunImport, existing.id, { ...diff, tahun: tahunImport });
-              diperbarui++;
-            }
-          } else {
-            // NOP baru — tambahkan
-            await addRecord(tahunImport, { ...incoming, tahun: tahunImport } as Omit<DHKPRecord, 'id'>);
-            sukses++;
-          }
-        } catch {
-          gagal++;
-        }
-
-        setImportProgress({ done: i + 1, total: validRows.length, skipped: dilewati });
+      let sheets;
+      try {
+        sheets = parseSheets(readSheets(await file.arrayBuffer()));
+      } catch {
+        showToast('Gagal membaca berkas. Pastikan format Excel valid.', 'danger');
+        return;
+      }
+      if (sheets.length === 0) {
+        showToast('Tidak ditemukan baris judul dengan kolom NOP', 'danger');
+        return;
       }
 
-      const parts: string[] = [];
-      if (sukses > 0) parts.push(`${sukses} ditambahkan`);
-      if (diperbarui > 0) parts.push(`${diperbarui} diperbarui`);
-      if (dilewati > 0) parts.push(`${dilewati} tidak berubah (dilewati)`);
-      if (gagal > 0) parts.push(`${gagal} gagal`);
+      // Berkas cadangan berisi satu lembar per tahun → tiap lembar ke tahunnya.
+      // Selain itu, hanya lembar pertama ke tahun yang dipilih.
+      const perTahun = sheets.length > 1 && sheets.every((s) => s.tahun !== null);
+      const targets = perTahun
+        ? sheets.map((sheet) => ({ sheet, tahun: sheet.tahun! }))
+        : [{ sheet: sheets[0], tahun: tahunImport }];
 
-      showToast(
-        `Import selesai: ${parts.join(', ')}`,
-        gagal > 0 ? 'warning' : 'success',
-      );
-      setImportRows([]);
+      if (!perTahun && sheets[0].tahun !== null && sheets[0].tahun !== tahunImport &&
+        !window.confirm(`Lembar "${sheets[0].name}" tampaknya data tahun ${sheets[0].tahun}, tetapi tahun tujuan ${tahunImport}. Lanjutkan?`)) {
+        return;
+      }
+
+      const rows: PlanRow[] = [];
+      const columns = new Set<RecordField>();
+      for (const { sheet, tahun } of targets) {
+        rows.push(...planImport(sheet.rows, await getDHKP(tahun), tahun));
+        sheet.columns.forEach((c) => columns.add(c));
+      }
+      setPlan({ rows, columns: [...columns] });
     } catch {
-      showToast('Import gagal — koneksi bermasalah', 'danger');
+      showToast('Gagal memuat data yang ada. Periksa koneksi.', 'danger');
     } finally {
-      setImportLoading(false);
-      setTimeout(() => setImportProgress(null), 3000);
+      setReading(false);
     }
   }
 
-  /** Tutup preview modal saja — tidak reset rows saat import sedang berjalan */
-  function handleClosePreview() {
-    if (!importLoading) {
-      setPreviewOpen(false);
-      setImportRows([]);
-    } else {
-      setPreviewOpen(false);
+  async function handleConfirmImport() {
+    if (!plan) return;
+    if (isLocked) { showToast('Data sedang dikunci.', 'danger'); return; }
+    const todo = plan.rows.filter((r) => r.action === 'baru' || r.action === 'ubah');
+    const tahunan = [...new Set(todo.map((r) => r.tahun))];
+    setImportLoading(true);
+    setPlan(null);
+    setProgress({ done: 0, total: todo.length });
+
+    let selesai = 0;
+    let status: WriteStatus = 'synced';
+    try {
+      for (const tahun of tahunan) {
+        const bagian = todo.filter((r) => r.tahun === tahun);
+        const result = await applyImport(tahun, bagian, (done) => setProgress({ done: selesai + done, total: todo.length }));
+        selesai += result.done;
+        if (result.status === 'queued') status = 'queued';
+      }
+      const baru = todo.filter((r) => r.action === 'baru').length;
+      showToast(savedMessage(status, `Impor selesai: ${baru} ditambahkan, ${todo.length - baru} diperbarui`), 'success');
+    } catch (error) {
+      const sudah = selesai + (error instanceof PartialWriteError ? error.done : 0);
+      showToast(`Impor berhenti: ${sudah} dari ${todo.length} tersimpan. Impor ulang berkas yang sama untuk melanjutkan.`, 'danger');
+    } finally {
+      setImportLoading(false);
+      setTimeout(() => setProgress(null), 5000);
     }
   }
 
@@ -232,7 +122,7 @@ export function SeksiImport({ isLocked }: SeksiImportProps) {
     <>
       <div className="card" style={{ padding: 'var(--s5)' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: 'var(--s4)' }}>
-          <div style={{ width: 48, height: 48, borderRadius: 'var(--r-md)', background: isLocked ? 'var(--c-t4)' : 'var(--c-ok)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginBottom: 'var(--s3)' }}>
+          <div style={{ width: 48, height: 48, borderRadius: 'var(--r-md)', background: isLocked ? 'var(--c-t4)' : 'var(--c-ok-solid)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginBottom: 'var(--s3)' }}>
             <Upload size={20} style={{ color: 'var(--c-inv)' }} />
           </div>
           <div style={{ fontWeight: 700, fontSize: 'var(--t-base)', color: 'var(--c-t1)' }}>Import Data DHKP</div>
@@ -255,35 +145,30 @@ export function SeksiImport({ isLocked }: SeksiImportProps) {
                 <span style={{ fontSize: 'var(--t-xs)', fontWeight: 600, color: 'var(--c-t2)' }}>Format kolom yang diterima:</span>
               </div>
               <p style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', lineHeight: 1.7 }}>
-                <code style={{ background: 'var(--c-surface)', padding: '2px 6px', borderRadius: 'var(--r-sm)', fontSize: 'var(--t-xs)' }}>
-                  No · NOP · Nomor Induk · Nama WP · Alamat Objek Pajak · Pajak Terhutang · Perubahan Pajak · Status Lunas · Tanggal Bayar · Luas Tanah · Luas Bangunan · Dikelola Oleh
-                </code>
+                No · {Object.values(FIELD_LABELS).slice(1).join(' · ')}
               </p>
               <p style={{ fontSize: 'var(--t-xs)', color: 'var(--c-t3)', marginTop: 'var(--s2)' }}>
-                Kolom <strong>NOP</strong> dan <strong>Nama WP</strong> wajib diisi. Status Lunas: <code>Lunas</code> / <code>Belum</code>.
-                Jika NOP sudah ada dan <strong>tidak ada perubahan</strong>, data dilewati otomatis.
+                Kolom <strong>NOP</strong> wajib ada. Untuk data yang sudah ada, hanya kolom yang <strong>ada dan terisi</strong> yang diubah.
+                Tanggal boleh ditulis 2026-03-15, 15/03/2026, atau 15 Maret 2026. Perubahan ditampilkan dulu sebelum disimpan.
               </p>
             </div>
 
             {/* Progress bar */}
-            {importProgress && (
-              <div style={{ padding: 'var(--s3) var(--s4)', borderRadius: 'var(--r-md)', background: 'var(--c-navy-soft)', border: '1px solid var(--c-navy-soft)' }}>
+            {progress && (
+              <div role="status" style={{ padding: 'var(--s3) var(--s4)', borderRadius: 'var(--r-md)', background: 'var(--c-navy-soft)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 'var(--t-xs)', color: 'var(--c-navy-icon)', fontWeight: 600 }}>
-                  <span>{importLoading ? 'Mengimport data...' : 'Import selesai'}</span>
-                  <span>
-                    {importProgress.done} dari {importProgress.total} diproses
-                    {importProgress.skipped > 0 && ` · ${importProgress.skipped} dilewati`}
-                  </span>
+                  <span>{importLoading ? 'Mengimpor data...' : 'Impor selesai'}</span>
+                  <span>{progress.done} dari {progress.total}</span>
                 </div>
                 <div style={{ background: 'var(--c-border)', borderRadius: 'var(--r-full)', height: 8, overflow: 'hidden' }}>
-                  <div style={{ height: 8, background: 'var(--c-navy-mid)', borderRadius: 'var(--r-full)', transition: 'width 200ms ease', width: `${Math.round((importProgress.done / importProgress.total) * 100)}%` }} />
+                  <div style={{ height: 8, background: 'var(--c-navy-mid)', borderRadius: 'var(--r-full)', transition: 'width 200ms ease', width: `${progress.total ? Math.round((progress.done / progress.total) * 100) : 100}%` }} />
                 </div>
               </div>
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--s3)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s2)', justifyContent: 'center' }}>
-                <span style={{ fontSize: 'var(--t-sm)', fontWeight: 500, color: 'var(--c-t3)', whiteSpace: 'nowrap' }}>Tahun:</span>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--s2)', justifyContent: 'center' }}>
+                <span style={{ fontSize: 'var(--t-sm)', fontWeight: 500, color: 'var(--c-t3)', whiteSpace: 'nowrap' }}>Tahun tujuan:</span>
                 <select
                   className="input-field"
                   value={tahunImport}
@@ -292,29 +177,23 @@ export function SeksiImport({ isLocked }: SeksiImportProps) {
                 >
                   {TAHUN_LIST.map((y) => <option key={y} value={y}>{y}</option>)}
                 </select>
-              </div>
+              </label>
               <input ref={fileInputRef} type="file" accept=".xlsx,.xls" style={{ display: 'none' }} onChange={handleFileChange} />
               <button
                 className="btn btn-primary"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={importLoading}
+                disabled={importLoading || reading}
                 style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-sm)', width: '100%', justifyContent: 'center' }}
               >
                 <Upload size={14} />
-                Pilih File XLSX
+                {reading ? 'Membaca...' : 'Pilih File XLSX'}
               </button>
             </div>
           </div>
         )}
       </div>
 
-      <ImportPreviewModal
-        open={previewOpen}
-        onClose={handleClosePreview}
-        onConfirm={handleConfirmImport}
-        rows={importRows}
-        loading={importLoading}
-      />
+      <ImportPreviewModal plan={plan} onClose={() => setPlan(null)} onConfirm={handleConfirmImport} />
     </>
   );
 }
