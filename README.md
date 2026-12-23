@@ -55,7 +55,7 @@ Dibangun sebagai Progressive Web App (PWA) berbasis Next.js + Firebase, dirancan
 | Tailwind CSS | 4 | Design tokens di `tokens/` + `globals.css` |
 | Firebase | 13 | Firestore (data, realtime) + Auth (login) |
 | Lucide React | 1.x | Ikon (satu-satunya sumber ikon — tidak ada emoji di UI) |
-| XLSX (SheetJS) | 0.18.5 | Ekspor/impor Excel |
+| XLSX (SheetJS) | 0.20.3 | Ekspor/impor Excel — dipasang dari cdn.sheetjs.com (versi npm berhenti di 0.18.5) |
 | Zod | 4 | Validasi form & environment variables |
 | Vitest | 5 | Tes unit dan tes aturan Firestore |
 | Vercel Analytics + Speed Insights | 2.x | NOP disamarkan dari URL sebelum dikirim |
